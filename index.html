@@ -789,7 +789,16 @@
         function finishMatchMobile(matchId) {
             const scoreAInput = document.getElementById('single-scoreA');
             const scoreBInput = document.getElementById('single-scoreB');
+            
             if (scoreAInput && scoreBInput) {
+                const valA = parseInt(scoreAInput.value, 10);
+                const valB = parseInt(scoreBInput.value, 10);
+
+                if (!isNaN(valA) && !isNaN(valB) && valA === valB) {
+                    alert("Les égalités ne sont pas autorisées ! Une équipe doit gagner le match.");
+                    return;
+                }
+
                 updateMatchScore(matchId, 'scoreA', scoreAInput.value);
                 updateMatchScore(matchId, 'scoreB', scoreBInput.value);
                 showScoreSaveToast();
@@ -924,15 +933,24 @@
                 return;
             }
         
-            const matchIncomplet = currentRoundMatches.find(m => {
+            // Vérification : score rempli ET pas d'égalité
+            const matchInvalide = currentRoundMatches.find(m => {
                 if (m.isBye || !m.court || m.court <= 0) return false; 
                 const scoreAValid = m.scoreA !== null && m.scoreA !== undefined && m.scoreA !== "" && !isNaN(parseInt(m.scoreA, 10));
                 const scoreBValid = m.scoreB !== null && m.scoreB !== undefined && m.scoreB !== "" && !isNaN(parseInt(m.scoreB, 10));
-                return !scoreAValid || !scoreBValid;
+                
+                if (!scoreAValid || !scoreBValid) return true;
+                
+                // Refus de l'égalité
+                return parseInt(m.scoreA, 10) === parseInt(m.scoreB, 10);
             });
         
-            if (matchIncomplet) {
-                alert(`Impossible de passer à la ronde suivante !\n\nLe match du Terrain ${matchIncomplet.court} (${matchIncomplet.teamA} vs ${matchIncomplet.teamB}) n'a pas encore ses deux scores.`);
+            if (matchInvalide) {
+                if (parseInt(matchInvalide.scoreA, 10) === parseInt(matchInvalide.scoreB, 10)) {
+                    alert(`Impossible de passer à la ronde suivante !\n\nLe match du Terrain ${matchInvalide.court} (${matchInvalide.teamA} vs ${matchInvalide.teamB}) se termine par une égalité. Une équipe doit l'emporter.`);
+                } else {
+                    alert(`Impossible de passer à la ronde suivante !\n\nLe match du Terrain ${matchInvalide.court} (${matchInvalide.teamA} vs ${matchInvalide.teamB}) n'a pas encore ses deux scores.`);
+                }
                 return;
             }
         
@@ -1069,6 +1087,13 @@
                 const numericValue = value === "" ? null : parseInt(value, 10);
                 
                 matches[matchIndex][field] = numericValue;
+
+                const scoreA = matches[matchIndex].scoreA;
+                const scoreB = matches[matchIndex].scoreB;
+
+                if (scoreA !== null && scoreB !== null && scoreA === scoreB && scoreA !== "") {
+                    console.warn("Les égalités ne sont pas autorisées pour valider la ronde.");
+                }
         
                 if (isFirebaseActive) {
                     const scoreRef = ref(db, `tournament_shared_state/matches/${matchIndex}/${field}`);
@@ -1079,7 +1104,6 @@
                     saveState();
                 }
 
-                // FIX 2: Feedback confirmation visuelle
                 showScoreSaveToast();
             }
         }
