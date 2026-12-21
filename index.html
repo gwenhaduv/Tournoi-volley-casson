@@ -15,8 +15,6 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
     <!-- QR Code Styling -->
     <script src="https://unpkg.com/qr-code-styling@1.5.0/lib/qr-code-styling.js"></script>
-    
-    <!-- FIX 1: Suppression des balises SDK Firebase v9 (compat) inutilisées -->
 
     <style>
         @import url('https://fonts.googleapis.com/css?family=Outfit:wght@300;400;500;600;700;800&display=swap');
@@ -161,7 +159,9 @@
 
                         <div id="tab-bulk" class="hidden space-y-3">
                             <label for="bulk-teams-input" class="block text-xs font-semibold text-gray-500 uppercase">Colle ici une colonne brute copiée d'un tableur :</label>
-                            <textarea id="bulk-teams-input" rows="4" placeholder="Équipe 1&#10;Équipe 2&#10;Équipe 3..." class="w-full px-4 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-grass-500 transition-all font-mono text-xs"></textarea>
+                            <textarea id="bulk-teams-input" rows="4" placeholder="Équipe 1
+Équipe 2
+Équipe 3..." class="w-full px-4 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-grass-500 transition-all font-mono text-xs"></textarea>
                             <button id="import-bulk-btn" onclick="importBulkTeams()" class="bg-grass-600 hover:bg-grass-700 text-white font-semibold text-xs px-4 py-2 rounded-xl transition-all flex items-center gap-1.5">
                                 <i class="fa-solid fa-file-import"></i> Importer la liste
                             </button>
@@ -192,10 +192,9 @@
                             <input id="courts-count-input" type="number" min="1" max="20" value="1" onchange="changeCourtsCount(this.value)" 
                                    class="w-full px-3 py-1.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-grass-500 bg-white shadow-sm font-semibold"/>
                         </div>
-                        <!-- FIX 4: Carousel Paramétrable -->
                         <div class="admin-only hidden">
                             <label for="carousel-delay-input" class="block text-xs font-semibold text-gray-500 uppercase mb-1">Délai TV Carousel (sec) :</label>
-                            <input id="carousel-delay-input" type="number" min="2" max="60" value="5" onchange="changeCarouselDelay(this.value)" 
+                            <input id="carousel-delay-input" type="number" min="2" max="60" value="15" onchange="changeCarouselDelay(this.value)" 
                                    class="w-full px-3 py-1.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-grass-500 bg-white shadow-sm font-semibold"/>
                         </div>
                     </div>
@@ -227,13 +226,11 @@
                             <h2 class="text-xl font-bold text-gray-900 flex items-center gap-2">
                                 <i class="fa-solid fa-ranking-star text-grass-600"></i> Classement Général
                             </h2>
-                            <!-- FIX 3: Explication Buchholz -->
                             <p class="text-xs text-gray-500">Pts | Victoires | Differenciel | Buchholz</p>
                         </div>
                         <span class="bg-emerald-100 text-emerald-800 text-[10px] px-2 py-0.5 font-bold rounded-full animate-pulse">LIVE</span>
                     </div>
 
-                    <!-- FIX 2: Exports PDF & Excel -->
                     <div class="flex gap-2 mb-4">
                         <button onclick="exportStandingsPDF()" class="flex-1 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs py-2 px-3 rounded-xl border border-rose-200 transition flex items-center justify-center gap-1.5">
                             <i class="fa-solid fa-file-pdf"></i> Export PDF
@@ -440,7 +437,7 @@
         <div class="flex flex-col sm:flex-row justify-between items-center gap-4 border-t border-gray-900 pt-4 text-xs text-gray-500">
             <div class="flex items-center gap-2">
                 <span class="inline-block w-2.5 h-2.5 rounded-full bg-grass-500 animate-ping"></span>
-                <span id="tv-delay-label">Changement automatique toutes les 5 secondes</span>
+                <span id="tv-delay-label">Changement automatique toutes les 15 secondes</span>
             </div>
             <div id="tv-bullets" class="flex gap-1.5"></div>
         </div>
@@ -479,8 +476,6 @@
     <!-- ========================================== -->
     <div id="view-score-entry" class="hidden min-h-screen bg-gray-100 p-4">
         <div class="max-w-md mx-auto bg-white rounded-3xl shadow-xl p-6 border border-gray-100 relative">
-            
-            <!-- FIX 2: Feedback visuel de sauvegarde score mobile -->
             <div id="score-save-toast" class="hidden absolute top-3 right-3 bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-md animate-bounce">
                 <i class="fa-solid fa-check mr-1"></i> Score enregistré !
             </div>
@@ -490,9 +485,7 @@
                 <p id="single-match-round" class="text-xs text-gray-400 font-semibold mt-2">Ronde -</p>
             </div>
     
-            <div id="single-match-container" class="space-y-6">
-                <!-- Injecté dynamiquement par JS -->
-            </div>
+            <div id="single-match-container" class="space-y-6"></div>
         </div>
     </div>
 
@@ -521,22 +514,10 @@
 
     <!-- App Logic Script -->
     <script type="module">
-        // 1. IMPORTATIONS FIREBASE (v10 ES Modules)
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { 
-          getAuth, 
-          signInAnonymously, 
-          onAuthStateChanged, 
-          signOut 
-        } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-        import { 
-          getDatabase, 
-          ref, 
-          set, 
-          onValue 
-        } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
-        // 2. CONFIGURATION FIREBASE
         const firebaseConfig = {
             apiKey: "AIzaSyC0jCmtlxUZPNquETfFTZK09q4-sAz9NHE",
             authDomain: "tournoi-volley-casson-2027.firebaseapp.com",
@@ -560,13 +541,14 @@
             document.getElementById('firebase-alert')?.classList.remove('hidden');
         }
 
-        // 3. ÉTAT DU TOURNOI
         let teams = [];
         let currentRound = 1;
         let tournamentActive = false;
         let matches = [];
         let courtsCount = 1;
-        let carouselDelay = 5; // FIX 4: Délai par défaut du carousel en secondes
+        let carouselDelay = 15;
+        let lastAppliedTvDelay = null;
+        let currentView = 'admin';
 
         let localTimerInterval = null;
         let timerState = {
@@ -576,79 +558,107 @@
             endTime: null
         };
 
-        // Sauvegarde centralisée
+        function sanitizeCarouselDelay(value) {
+            const parsed = parseInt(value, 10);
+            if (isNaN(parsed)) return 15;
+            return Math.min(60, Math.max(2, parsed));
+        }
+
         function saveState() {
+            carouselDelay = sanitizeCarouselDelay(carouselDelay);
             const state = { teams, currentRound, tournamentActive, matches, courtsCount, carouselDelay, timerState };
+            localStorage.setItem('volley_tournament_state', JSON.stringify(state));
             if (isFirebaseActive) {
                 set(dbSharedRef, state);
             } else {
-                localStorage.setItem('volley_tournament_state', JSON.stringify(state));
                 refreshActiveView();
             }
         }
 
-        // Écoute des mises à jour Realtime Database
+        function applyRemoteOrLocalState(state) {
+            if (!state) return;
+            const prevDelay = carouselDelay;
+
+            teams = state.teams ? (Array.isArray(state.teams) ? state.teams.filter(Boolean) : Object.values(state.teams)) : [];
+            matches = state.matches ? (Array.isArray(state.matches) ? state.matches.filter(Boolean) : Object.values(state.matches)) : [];
+            currentRound = state.currentRound || 1;
+            tournamentActive = state.tournamentActive || false;
+            courtsCount = state.courtsCount || 1;
+            carouselDelay = state.carouselDelay !== undefined && state.carouselDelay !== null
+                ? sanitizeCarouselDelay(state.carouselDelay)
+                : 15;
+
+            if (state.timerState) {
+                timerState = state.timerState;
+                if (timerState.isRunning && timerState.endTime) {
+                    startLocalTimerLoop();
+                } else {
+                    stopLocalTimerLoop();
+                    updateTimerDisplays();
+                }
+            }
+
+            const inputElement = document.getElementById('courts-count-input');
+            if (inputElement && document.activeElement !== inputElement) {
+                inputElement.value = courtsCount;
+                inputElement.disabled = tournamentActive;
+            }
+            const carouselInput = document.getElementById('carousel-delay-input');
+            if (carouselInput && document.activeElement !== carouselInput) {
+                carouselInput.value = carouselDelay;
+            }
+
+            renderPublicUI();
+            renderStandingsTable('standings-body');
+            buildTvSlides();
+            renderTvSlide();
+            renderHistoryPage();
+
+            if (currentView === 'tv' && (tvInterval === null || lastAppliedTvDelay !== carouselDelay || prevDelay !== carouselDelay)) {
+                startTvCarousel();
+            }
+
+            const params = new URLSearchParams(window.location.search);
+            if (params.get('view') === 'score-entry' && params.get('matchId')) {
+                renderSingleMatchView(params.get('matchId'));
+            } else if (!document.activeElement || !document.activeElement.id.startsWith('input-score')) {
+                updateUI();
+            }
+        }
+
         if (isFirebaseActive) {
             onValue(dbSharedRef, (snapshot) => {
                 try {
-                    const state = snapshot.val();
-                    if (state) {
-                        teams = state.teams ? (Array.isArray(state.teams) ? state.teams.filter(Boolean) : Object.values(state.teams)) : [];
-                        matches = state.matches ? (Array.isArray(state.matches) ? state.matches.filter(Boolean) : Object.values(state.matches)) : [];
-                        currentRound = state.currentRound || 1;
-                        tournamentActive = state.tournamentActive || false;
-                        courtsCount = state.courtsCount || 1;
-                        carouselDelay = state.carouselDelay || 5;
-
-                        if (state.timerState) {
-                            timerState = state.timerState;
-                            if (timerState.isRunning && timerState.endTime) {
-                                startLocalTimerLoop();
-                            } else {
-                                stopLocalTimerLoop();
-                                updateTimerDisplays();
-                            }
-                        }
-                    }
-
-                    const inputElement = document.getElementById('courts-count-input');
-                    if (inputElement) {
-                        inputElement.value = courtsCount;
-                        inputElement.disabled = tournamentActive;
-                    }
-                    const carouselInput = document.getElementById('carousel-delay-input');
-                    if (carouselInput) {
-                        carouselInput.value = carouselDelay;
-                    }
-
-                    renderPublicUI();
-                    renderStandingsTable('standings-body');
-                    buildTvSlides();
-                    renderTvSlide();
-                    renderHistoryPage();
-
-                    const params = new URLSearchParams(window.location.search);
-                    if (params.get('view') === 'score-entry' && params.get('matchId')) {
-                        renderSingleMatchView(params.get('matchId'));
-                    } else if (!document.activeElement || !document.activeElement.id.startsWith('input-score')) {
-                        updateUI(); 
-                    }
+                    applyRemoteOrLocalState(snapshot.val());
                 } catch (error) {
                     console.error("Erreur de synchronisation Firebase :", error);
                 }
             });
         }
-        
+
+        window.addEventListener('storage', (event) => {
+            if (event.key === 'volley_tournament_state' && event.newValue) {
+                try {
+                    applyRemoteOrLocalState(JSON.parse(event.newValue));
+                } catch (e) {
+                    console.error("Erreur lecture storage :", e);
+                }
+            }
+        });
+
         function refreshActiveView() {
             updateUI();
             renderPublicUI();
             buildTvSlides();
             renderTvSlide();
             renderHistoryPage();
+            if (currentView === 'tv') {
+                startTvCarousel();
+            }
         }
 
         let tvInterval = null;
-        let tvSlides = []; 
+        let tvSlides = [];
         let currentTvIndex = 0;
 
         const sampleNames = [
@@ -665,6 +675,7 @@
         }
 
         function navigateToView(view, matchId = null) {
+            currentView = view;
             stopTvCarousel();
         
             document.getElementById('view-admin').className = 'hidden';
@@ -709,7 +720,6 @@
             }
         }
 
-        // Saisie unitaire / QR Code mobile
         function renderSingleMatchView(matchId) {
             const container = document.getElementById('single-match-container');
             const courtBadge = document.getElementById('single-match-court-badge');
@@ -725,7 +735,6 @@
             }
         
             const match = matches.find(m => m.id === matchId);
-        
             if (!match) {
                 container.innerHTML = `<p class="text-center text-sm text-gray-400 py-8">Match introuvable.</p>`;
                 return;
@@ -739,7 +748,6 @@
         
             container.innerHTML = `
                 <div class="space-y-6">
-                    <!-- Équipe A -->
                     <div class="bg-gray-50 p-4 rounded-2xl border border-gray-100 flex flex-col gap-3">
                         <span class="font-bold text-gray-800 text-base text-center">${match.teamA}</span>
                         <div class="flex items-center justify-center gap-3">
@@ -753,7 +761,6 @@
         
                     <div class="text-center font-bold text-gray-300 uppercase tracking-widest text-xs">VS</div>
         
-                    <!-- Équipe B -->
                     <div class="bg-gray-50 p-4 rounded-2xl border border-gray-100 flex flex-col gap-3">
                         <span class="font-bold text-gray-800 text-base text-center">${match.teamB}</span>
                         <div class="flex items-center justify-center gap-3">
@@ -765,7 +772,6 @@
                         </div>
                     </div>
 
-                    <!-- FIX 2: Bouton "Terminer le match" rapide sur mobile -->
                     <button onclick="finishMatchMobile('${match.id}')" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm py-3 px-4 rounded-2xl shadow-md transition flex items-center justify-center gap-2">
                         <i class="fa-solid fa-check-double"></i> Terminer & Verrouiller le Match
                     </button>
@@ -776,29 +782,23 @@
         function changeScore(matchId, field, delta) {
             const input = document.getElementById(`single-${field}`);
             if (!input) return;
-        
             let currentValue = parseInt(input.value, 10);
             if (isNaN(currentValue)) currentValue = 0;
-        
             const newValue = Math.max(0, currentValue + delta);
             input.value = newValue;
-        
             updateMatchScore(matchId, field, newValue);
         }
 
         function finishMatchMobile(matchId) {
             const scoreAInput = document.getElementById('single-scoreA');
             const scoreBInput = document.getElementById('single-scoreB');
-            
             if (scoreAInput && scoreBInput) {
                 const valA = parseInt(scoreAInput.value, 10);
                 const valB = parseInt(scoreBInput.value, 10);
-
                 if (!isNaN(valA) && !isNaN(valB) && valA === valB) {
                     alert("Les égalités ne sont pas autorisées ! Une équipe doit gagner le match.");
                     return;
                 }
-
                 updateMatchScore(matchId, 'scoreA', scoreAInput.value);
                 updateMatchScore(matchId, 'scoreB', scoreBInput.value);
                 showScoreSaveToast();
@@ -834,23 +834,16 @@
                 alert("Accès refusé : vous devez être connecté en tant qu'administrateur.");
                 return;
             }
-        
             if (confirm("🚨 Voulez-vous TOUT réinitialiser ?")) {
                 teams = []; 
                 currentRound = 1; 
                 tournamentActive = false; 
                 matches = []; 
                 courtsCount = 1;
-                carouselDelay = 5;
+                carouselDelay = 15;
                 timerState = { durationMinutes: 15, remainingSeconds: 15 * 60, isRunning: false, endTime: null };
-                
                 localStorage.removeItem('volley_tournament_state');
-                
-                if (isFirebaseActive && dbSharedRef) { 
-                    saveState(); 
-                } else { 
-                    refreshActiveView(); 
-                }
+                if (isFirebaseActive && dbSharedRef) { saveState(); } else { refreshActiveView(); }
             }
         }
 
@@ -899,18 +892,21 @@
         }
 
         function changeCourtsCount(value) {
-            let parsed = parseInt(value, 10);
+            const parsed = parseInt(value, 10);
             if (isNaN(parsed) || parsed < 1) return;
             courtsCount = parsed;
             saveState();
         }
 
         function changeCarouselDelay(value) {
-            let parsed = parseInt(value, 10);
-            if (isNaN(parsed) || parsed < 2) return;
+            const parsed = sanitizeCarouselDelay(value);
             carouselDelay = parsed;
+            const input = document.getElementById('carousel-delay-input');
+            if (input) input.value = carouselDelay;
             saveState();
-            if (tvInterval) startTvCarousel();
+            if (currentView === 'tv' || tvInterval) {
+                startTvCarousel();
+            }
         }
 
         function startTournament() {
@@ -927,21 +923,16 @@
         
         function verifierEtPasserALaRondeSuivante() {
             const currentRoundMatches = matches.filter(m => parseInt(m.round, 10) === parseInt(currentRound, 10));
-        
             if (currentRoundMatches.length === 0) {
                 alert(`Aucun match trouvé pour la Ronde ${currentRound}.`);
                 return;
             }
         
-            // Vérification : score rempli ET pas d'égalité
             const matchInvalide = currentRoundMatches.find(m => {
                 if (m.isBye || !m.court || m.court <= 0) return false; 
                 const scoreAValid = m.scoreA !== null && m.scoreA !== undefined && m.scoreA !== "" && !isNaN(parseInt(m.scoreA, 10));
                 const scoreBValid = m.scoreB !== null && m.scoreB !== undefined && m.scoreB !== "" && !isNaN(parseInt(m.scoreB, 10));
-                
                 if (!scoreAValid || !scoreBValid) return true;
-                
-                // Refus de l'égalité
                 return parseInt(m.scoreA, 10) === parseInt(m.scoreB, 10);
             });
         
@@ -969,11 +960,7 @@
 
         function generateRound() {
             const stats = teams.map(teamName => {
-                let wins = 0;
-                let pointsDiff = 0;
-                let pointsFor = 0;
-                let roundsWaiting = 0;
-        
+                let wins = 0, pointsDiff = 0, pointsFor = 0, roundsWaiting = 0;
                 matches.filter(m => m.played && !m.isBye).forEach(m => {
                     if (m.teamA === teamName) {
                         pointsFor += m.scoreA;
@@ -985,7 +972,6 @@
                         if (m.scoreB > m.scoreA) wins++;
                     }
                 });
-        
                 const lastRound = currentRound - 1;
                 if (lastRound > 0) {
                     const hadNoCourtLastRound = matches.some(m => 
@@ -995,16 +981,10 @@
                     );
                     if (hadNoCourtLastRound) roundsWaiting = 1;
                 }
-        
                 return { name: teamName, wins, pointsDiff, pointsFor, roundsWaiting };
             });
         
-            stats.sort((a, b) => {
-                if (b.roundsWaiting !== a.roundsWaiting) return b.roundsWaiting - a.roundsWaiting;
-                if (b.wins !== a.wins) return b.wins - a.wins;
-                if (b.pointsDiff !== a.pointsDiff) return b.pointsDiff - a.pointsDiff;
-                return b.pointsFor - a.pointsFor;
-            });
+            stats.sort((a, b) => b.roundsWaiting - a.roundsWaiting || b.wins - a.wins || b.pointsDiff - a.pointsDiff || b.pointsFor - a.pointsFor);
         
             const pastOpponents = {};
             teams.forEach(t => pastOpponents[t] = new Set());
@@ -1025,32 +1005,23 @@
                     byeCandidateIndex--;
                 }
                 if (byeCandidateIndex < 0) byeCandidateIndex = availableTeams.length - 1;
-        
                 const byeTeam = availableTeams.splice(byeCandidateIndex, 1)[0];
                 newPairings.push({
                     id: `R${currentRound}_BYE_${Date.now()}`,
-                    round: currentRound,
-                    court: 0,
-                    teamA: byeTeam,
-                    teamB: "EXEMPT",
-                    scoreA: 0,
-                    scoreB: 0,
-                    played: true,
-                    isBye: true
+                    round: currentRound, court: 0, teamA: byeTeam, teamB: "EXEMPT",
+                    scoreA: 0, scoreB: 0, played: true, isBye: true
                 });
             }
         
             while (availableTeams.length >= 2) {
                 const teamA = availableTeams.shift();
                 let opponentIndex = -1;
-        
                 for (let i = 0; i < availableTeams.length; i++) {
                     if (!pastOpponents[teamA].has(availableTeams[i])) {
                         opponentIndex = i;
                         break;
                     }
                 }
-        
                 if (opponentIndex === -1) opponentIndex = 0;
                 const teamB = availableTeams.splice(opponentIndex, 1)[0];
                 newPairings.push({ teamA, teamB });
@@ -1062,14 +1033,8 @@
                     const assignedCourt = currentCourt <= courtsCount ? currentCourt : 0;
                     matches.push({
                         id: `R${currentRound}_C${assignedCourt}_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
-                        round: currentRound,
-                        court: assignedCourt,
-                        teamA: pair.teamA,
-                        teamB: pair.teamB,
-                        scoreA: null,
-                        scoreB: null,
-                        played: false,
-                        isBye: false
+                        round: currentRound, court: assignedCourt, teamA: pair.teamA, teamB: pair.teamB,
+                        scoreA: null, scoreB: null, played: false, isBye: false
                     });
                     if (assignedCourt > 0) currentCourt++;
                 } else {
@@ -1085,54 +1050,32 @@
             const matchIndex = matches.findIndex(m => m.id === matchId);
             if (matchIndex !== -1) {
                 const numericValue = value === "" ? null : parseInt(value, 10);
-                
                 matches[matchIndex][field] = numericValue;
-
-                const scoreA = matches[matchIndex].scoreA;
-                const scoreB = matches[matchIndex].scoreB;
-
-                if (scoreA !== null && scoreB !== null && scoreA === scoreB && scoreA !== "") {
-                    console.warn("Les égalités ne sont pas autorisées pour valider la ronde.");
-                }
-        
                 if (isFirebaseActive) {
-                    const scoreRef = ref(db, `tournament_shared_state/matches/${matchIndex}/${field}`);
-                    set(scoreRef, numericValue).catch(err => {
-                        console.error("Erreur lors de l'enregistrement du score :", err);
-                    });
+                    set(ref(db, `tournament_shared_state/matches/${matchIndex}/${field}`), numericValue).catch(err => console.error(err));
                 } else {
                     saveState();
                 }
-
                 showScoreSaveToast();
             }
         }
 
-        // FIX 3: Calcul du Buchholz (somme des points de tous les adversaires rencontrés)
         function computeStandings() {
             let table = {};
             teams.forEach(t => { table[t] = { pts: 0, played: 0, won: 0, lost: 0, diff: 0, opponents: [] }; });
-        
             matches.forEach(m => {
                 if (!m.played) return;
                 if (m.teamA && !table[m.teamA]) table[m.teamA] = { pts: 0, played: 0, won: 0, lost: 0, diff: 0, opponents: [] };
                 if (m.teamB && !table[m.teamB]) table[m.teamB] = { pts: 0, played: 0, won: 0, lost: 0, diff: 0, opponents: [] };
-        
                 if (m.isBye) {
                     if (table[m.teamA]) { table[m.teamA].pts += 3; table[m.teamA].played += 1; table[m.teamA].won += 1; }
                     return;
                 }
-        
                 const scoreA = Number(m.scoreA) || 0;
                 const scoreB = Number(m.scoreB) || 0;
-        
-                table[m.teamA].played += 1;
-                table[m.teamB].played += 1;
-                table[m.teamA].diff += (scoreA - scoreB);
-                table[m.teamB].diff += (scoreB - scoreA);
-                table[m.teamA].opponents.push(m.teamB);
-                table[m.teamB].opponents.push(m.teamA);
-        
+                table[m.teamA].played += 1; table[m.teamB].played += 1;
+                table[m.teamA].diff += (scoreA - scoreB); table[m.teamB].diff += (scoreB - scoreA);
+                table[m.teamA].opponents.push(m.teamB); table[m.teamB].opponents.push(m.teamA);
                 if (scoreA > scoreB) {
                     table[m.teamA].pts += 3; table[m.teamA].won += 1;
                     table[m.teamB].pts += 1; table[m.teamB].lost += 1;
@@ -1143,30 +1086,19 @@
                     table[m.teamA].pts += 2; table[m.teamB].pts += 2;
                 }
             });
-
-            // Calcul spécifique du Buchholz (somme des pts accumulés par les adversaires)
             Object.keys(table).forEach(teamName => {
                 let bhScore = 0;
-                table[teamName].opponents.forEach(opp => {
-                    if (table[opp]) bhScore += table[opp].pts;
-                });
+                table[teamName].opponents.forEach(opp => { if (table[opp]) bhScore += table[opp].pts; });
                 table[teamName].buchholz = bhScore;
             });
-        
             return Object.keys(table).map(name => ({
-                name,
-                pts: table[name].pts,
-                played: table[name].played,
-                won: table[name].won,
-                lost: table[name].lost,
-                diff: table[name].diff,
-                buchholz: table[name].buchholz || 0
+                name, pts: table[name].pts, played: table[name].played, won: table[name].won,
+                lost: table[name].lost, diff: table[name].diff, buchholz: table[name].buchholz || 0
             })).sort((a, b) => b.pts - a.pts || b.won - a.won || b.diff - a.diff || b.buchholz - a.buchholz);
         }
 
         function updateUI() {
             document.getElementById('team-count-badge').innerText = `${teams.length} Équipe(s)`; 
-            
             const nextRoundBtn = document.getElementById('next-round-btn');
             if (nextRoundBtn) {
                 nextRoundBtn.disabled = !tournamentActive;
@@ -1174,18 +1106,15 @@
                     ? "bg-grass-600 text-white font-semibold text-xs px-3 py-1.5 rounded-lg hover:bg-grass-700 transition-all cursor-pointer"
                     : "bg-gray-100 text-gray-400 font-semibold text-xs px-3 py-1.5 rounded-lg transition-all cursor-not-allowed";
             }
-
             const container = document.getElementById('teams-container');
-            if (teams.length === 0) {
-                container.innerHTML = `<p class="text-xs text-gray-400 w-full text-center py-4">Aucune équipe enregistrée pour le moment.</p>`;
-            } else {
-                container.innerHTML = teams.map((t, index) => `
+            container.innerHTML = teams.length === 0
+                ? `<p class="text-xs text-gray-400 w-full text-center py-4">Aucune équipe enregistrée pour le moment.</p>`
+                : teams.map((t, index) => `
                     <span class="bg-white border border-gray-200 text-gray-700 text-xs font-medium px-2.5 py-1 rounded-lg flex items-center gap-1.5 shadow-sm">
                         ${t}
                         ${!tournamentActive ? `<i onclick="removeTeamByIndex(${index})" class="fa-solid fa-xmark text-red-400 hover:text-red-600 cursor-pointer text-[11px]"></i>` : ''}
                     </span>
                 `).join('');
-            }
 
             const launchBtn = document.getElementById('launch-btn');
             if (tournamentActive) {
@@ -1205,11 +1134,7 @@
                 if (roundLabel) roundLabel.innerText = `Ronde -`;
                 const courtsGrid = document.getElementById('courts-grid');
                 if (courtsGrid) {
-                    courtsGrid.innerHTML = `
-                        <div class="col-span-full text-center py-12 text-gray-400 border border-dashed border-gray-100 rounded-2xl">
-                            <i class="fa-solid fa-volleyball text-3xl mb-2 text-gray-300 animate-bounce"></i>
-                            <p class="text-sm">Enregistrez vos équipes et lancez le tournoi pour voir apparaître les terrains.</p>
-                        </div>`;
+                    courtsGrid.innerHTML = `<div class="col-span-full text-center py-12 text-gray-400 border border-dashed border-gray-100 rounded-2xl"><i class="fa-solid fa-volleyball text-3xl mb-2 text-gray-300 animate-bounce"></i><p class="text-sm">Enregistrez vos équipes et lancez le tournoi pour voir apparaître les terrains.</p></div>`;
                 }
             }
             renderStandingsTable('standings-body');
@@ -1218,20 +1143,15 @@
         function renderCourts() {
             const courtsGrid = document.getElementById('courts-grid');
             if (!courtsGrid || !tournamentActive) return;
-        
             courtsGrid.innerHTML = '';
             const currentRoundMatches = matches.filter(m => m.round === currentRound);
-            const allTournamentTeams = teams;
-        
             const activeTeamsInRound = new Set();
             currentRoundMatches.forEach(m => {
                 if (!m.isBye && m.court >= 1 && m.court <= courtsCount) {
-                    activeTeamsInRound.add(m.teamA);
-                    activeTeamsInRound.add(m.teamB);
+                    activeTeamsInRound.add(m.teamA); activeTeamsInRound.add(m.teamB);
                 }
             });
-        
-            let availableReferees = allTournamentTeams.filter(t => !activeTeamsInRound.has(t));
+            const availableReferees = teams.filter(t => !activeTeamsInRound.has(t));
             const activeMatchesToDrawQR = [];
         
             for (let i = 1; i <= courtsCount; i++) {
@@ -1240,55 +1160,33 @@
                     <div class="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm flex flex-col justify-between">
                         <div class="flex justify-between items-center mb-2">
                             <span class="text-xs font-bold text-gray-400 uppercase tracking-wider">Terrain ${i}</span>
-                            ${match && match.played ? 
-                                '<span class="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">Terminé</span>' : 
-                                '<span class="text-xs bg-grass-50 text-grass-700 px-2 py-0.5 rounded-full font-medium animate-pulse">En cours</span>'}
-                        </div>
-                `;
-        
+                            ${match && match.played ? '<span class="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">Terminé</span>' : '<span class="text-xs bg-grass-50 text-grass-700 px-2 py-0.5 rounded-full font-medium animate-pulse">En cours</span>'}
+                        </div>`;
                 if (match) {
                     activeMatchesToDrawQR.push(match);
-                    let refereeName = availableReferees.length === 0 ? `Auto (${match.teamA})` : availableReferees[(i - 1) % availableReferees.length];
+                    const refereeName = availableReferees.length === 0 ? `Auto (${match.teamA})` : availableReferees[(i - 1) % availableReferees.length];
                     const valA = (typeof match.scoreA === 'number') ? match.scoreA : '';
                     const valB = (typeof match.scoreB === 'number') ? match.scoreB : '';
-        
                     courtHtml += `
                         <div class="text-[11px] text-gray-500 italic mb-2"><i class="fa-solid fa-whistle text-grass-600 mr-1"></i> Arb : <strong>${refereeName}</strong></div>
                         <div class="py-1 text-sm font-semibold text-gray-800 flex justify-between items-center">
-                            <span class="text-right flex-1">${match.teamA}</span>
-                            <span class="text-xs text-gray-300 font-normal px-1">VS</span>
-                            <span class="text-left flex-1">${match.teamB}</span>
+                            <span class="text-right flex-1">${match.teamA}</span><span class="text-xs text-gray-300 font-normal px-1">VS</span><span class="text-left flex-1">${match.teamB}</span>
                         </div>
-        
                         <div class="mt-2 pt-2 border-t border-gray-50 flex items-center justify-between gap-3">
                             <div class="flex flex-col gap-3 flex-1">
                                 <div class="flex items-center justify-center gap-2">
-                                    <input type="number" min="0" id="input-scoreA-${match.id}" value="${valA}" placeholder="0" 
-                                        oninput="updateMatchScore('${match.id}', 'scoreA', this.value)"
-                                        class="w-14 text-center p-2 border border-gray-200 rounded-lg text-base font-bold focus:outline-none focus:ring-2 focus:ring-grass-500 bg-gray-50">
+                                    <input type="number" min="0" id="input-scoreA-${match.id}" value="${valA}" placeholder="0" oninput="updateMatchScore('${match.id}', 'scoreA', this.value)" class="w-14 text-center p-2 border border-gray-200 rounded-lg text-base font-bold focus:outline-none focus:ring-2 focus:ring-grass-500 bg-gray-50">
                                     <span class="text-gray-400 font-bold">-</span>
-                                    <input type="number" min="0" id="input-scoreB-${match.id}" value="${valB}" placeholder="0" 
-                                        oninput="updateMatchScore('${match.id}', 'scoreB', this.value)"
-                                        class="w-14 text-center p-2 border border-gray-200 rounded-lg text-base font-bold focus:outline-none focus:ring-2 focus:ring-grass-500 bg-gray-50">
+                                    <input type="number" min="0" id="input-scoreB-${match.id}" value="${valB}" placeholder="0" oninput="updateMatchScore('${match.id}', 'scoreB', this.value)" class="w-14 text-center p-2 border border-gray-200 rounded-lg text-base font-bold focus:outline-none focus:ring-2 focus:ring-grass-500 bg-gray-50">
                                 </div>
-        
-                                <a href="?view=score-entry&matchId=${match.id}" 
-                                   target="_blank" 
-                                   rel="noopener noreferrer" 
-                                   class="w-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-xs py-2 px-3 rounded-xl transition flex items-center justify-center gap-2 border border-emerald-200 text-center">
+                                <a href="?view=score-entry&matchId=${match.id}" target="_blank" rel="noopener noreferrer" class="w-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-xs py-2 px-3 rounded-xl transition flex items-center justify-center gap-2 border border-emerald-200 text-center">
                                     <i class="fa-solid fa-pen-to-square"></i> fiche des scores
                                 </a>
                             </div>
-        
-                            <a href="?view=score-entry&matchId=${match.id}" 
-                               target="_blank" 
-                               rel="noopener noreferrer" 
-                               title="Scanner pour ouvrir la fiche"
-                               class="w-[120px] h-[120px] bg-white hover:bg-gray-50 p-1 rounded-2xl border border-gray-200 flex-shrink-0 transition shadow-sm hover:border-emerald-300 flex items-center justify-center overflow-hidden">
+                            <a href="?view=score-entry&matchId=${match.id}" target="_blank" rel="noopener noreferrer" title="Scanner pour ouvrir la fiche" class="w-[120px] h-[120px] bg-white hover:bg-gray-50 p-1 rounded-2xl border border-gray-200 flex-shrink-0 transition shadow-sm hover:border-emerald-300 flex items-center justify-center overflow-hidden">
                                 <div id="qrcode-match-${match.id}" class="w-full h-full flex items-center justify-center"></div>
                             </a>
-                        </div>
-                    `;
+                        </div>`;
                 } else {
                     courtHtml += `<div class="py-6 text-center text-xs text-gray-400 italic">Aucun match actif</div>`;
                 }
@@ -1298,57 +1196,33 @@
         
             activeMatchesToDrawQR.forEach(match => {
                 const container = document.getElementById(`qrcode-match-${match.id}`);
-                if (container) {
-                    container.innerHTML = '';
-            
-                    const matchUrl = new URL(window.location.href);
-                    matchUrl.searchParams.set('view', 'score-entry');
-                    matchUrl.searchParams.set('matchId', match.id);
-            
-                    const qrCode = new QRCodeStyling({
-                        width: 120,
-                        height: 120,
-                        type: "canvas",
-                        data: matchUrl.toString(),
-                        margin: 0,
-                        qrOptions: { errorCorrectionLevel: 'M' },
-                        dotsOptions: {
-                            type: "rounded",
-                            gradient: {
-                                type: "linear",
-                                rotation: 0.78,
-                                colorStops: [
-                                    { offset: 0, color: "#065f46" },
-                                    { offset: 1, color: "#10b981" }
-                                ]
-                            }
-                        },
-                        cornersSquareOptions: { type: "extra-rounded", color: "#065f46" },
-                        cornersDotOptions: { type: "dot", color: "#10b981" },
-                        backgroundOptions: { color: "#ffffff" }
-                    });
-            
-                    qrCode.append(container);
-
-                    const generatedEl = container.querySelector('canvas') || container.querySelector('svg');
-                    if (generatedEl) {
-                        generatedEl.style.width = '100%';
-                        generatedEl.style.height = '100%';
-                    }
-                }
+                if (!container) return;
+                container.innerHTML = '';
+                const matchUrl = new URL(window.location.href);
+                matchUrl.searchParams.set('view', 'score-entry');
+                matchUrl.searchParams.set('matchId', match.id);
+                const qrCode = new QRCodeStyling({
+                    width: 120, height: 120, type: "canvas", data: matchUrl.toString(), margin: 0,
+                    qrOptions: { errorCorrectionLevel: 'M' },
+                    dotsOptions: { type: "rounded", gradient: { type: "linear", rotation: 0.78, colorStops: [{ offset: 0, color: "#065f46" }, { offset: 1, color: "#10b981" }] } },
+                    cornersSquareOptions: { type: "extra-rounded", color: "#065f46" },
+                    cornersDotOptions: { type: "dot", color: "#10b981" },
+                    backgroundOptions: { color: "#ffffff" }
+                });
+                qrCode.append(container);
+                const generatedEl = container.querySelector('canvas') || container.querySelector('svg');
+                if (generatedEl) { generatedEl.style.width = '100%'; generatedEl.style.height = '100%'; }
             });
         }
 
         function renderStandingsTable(targetId) {
             const body = document.getElementById(targetId);
             if (!body) return;
-        
             const standings = computeStandings();
             if (standings.length === 0) {
                 body.innerHTML = `<tr><td colspan="7" class="text-center py-6 text-xs text-gray-400">Aucune donnée disponible</td></tr>`;
                 return;
             }
-        
             body.innerHTML = standings.map((row, index) => `
                 <tr class="hover:bg-gray-50/80 transition-colors team-row">
                     <td class="py-3 px-2 text-center font-bold text-gray-400 w-6">${index + 1}</td>
@@ -1373,32 +1247,24 @@
             const label = document.getElementById('public-round-label');
             if (label) label.innerText = tournamentActive ? `Ronde ${currentRound}` : 'Ronde -';
             renderStandingsTable('public-standings-body');
-        
             const grid = document.getElementById('public-courts-grid');
             if (!grid) return;
-        
             const currentRoundMatches = matches.filter(m => m.round === currentRound);
-            let html = "";
-            const allTournamentTeams = teams;
-        
             const activeTeamsInRound = new Set();
             currentRoundMatches.forEach(m => {
                 if (!m.isBye && m.court >= 1 && m.court <= courtsCount) {
-                    activeTeamsInRound.add(m.teamA);
-                    activeTeamsInRound.add(m.teamB);
+                    activeTeamsInRound.add(m.teamA); activeTeamsInRound.add(m.teamB);
                 }
             });
-            
-            let availableReferees = allTournamentTeams.filter(t => !activeTeamsInRound.has(t));
+            const availableReferees = teams.filter(t => !activeTeamsInRound.has(t));
             const totalCourtsToShow = Math.max(1, courtsCount || 1);
-        
+            let html = "";
             for (let c = 1; c <= totalCourtsToShow; c++) {
                 const m = currentRoundMatches.find(m => m.court === c);
                 if (m) {
                     const displayScoreA = (m.scoreA !== null && m.scoreA !== undefined && m.scoreA !== "") ? m.scoreA : '-';
                     const displayScoreB = (m.scoreB !== null && m.scoreB !== undefined && m.scoreB !== "") ? m.scoreB : '-';
-                    let refereeName = availableReferees.length === 0 ? `Auto-arbitrage` : availableReferees[(c - 1) % availableReferees.length];
-        
+                    const refereeName = availableReferees.length === 0 ? `Auto-arbitrage` : availableReferees[(c - 1) % availableReferees.length];
                     html += `
                         <div class="border border-gray-100 rounded-xl p-4 bg-gray-50 flex flex-col justify-between shadow-inner">
                             <div class="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2 flex justify-between items-center">
@@ -1406,14 +1272,8 @@
                                 <span class="italic text-gray-500 text-[11px]"><i class="fa-solid fa-whistle text-grass-600 mr-0.5"></i> Arb : <strong class="text-gray-700">${refereeName}</strong></span>
                             </div>
                             <div class="space-y-1">
-                                <div class="flex justify-between items-center text-sm">
-                                    <span class="font-medium flex-1 text-gray-700">${m.teamA}</span>
-                                    <span class="font-mono font-bold text-gray-900">${displayScoreA}</span>
-                                </div>
-                                <div class="flex justify-between items-center text-sm">
-                                    <span class="font-medium flex-1 text-gray-700">${m.teamB}</span>
-                                    <span class="font-mono font-bold text-gray-900">${displayScoreB}</span>
-                                </div>
+                                <div class="flex justify-between items-center text-sm"><span class="font-medium flex-1 text-gray-700">${m.teamA}</span><span class="font-mono font-bold text-gray-900">${displayScoreA}</span></div>
+                                <div class="flex justify-between items-center text-sm"><span class="font-medium flex-1 text-gray-700">${m.teamB}</span><span class="font-mono font-bold text-gray-900">${displayScoreB}</span></div>
                             </div>
                         </div>`;
                 } else {
@@ -1427,87 +1287,60 @@
             const container = document.getElementById('history-page-container');
             const filterSelect = document.getElementById('history-round-filter');
             if (!container) return;
-        
             const playedMatches = matches.filter(m => m.played && !m.isBye);
-        
             if (playedMatches.length === 0) {
                 container.innerHTML = `<p class="text-gray-400 italic text-center py-8">Aucun match terminé pour le moment.</p>`;
-                if (filterSelect) {
-                    filterSelect.innerHTML = `<option value="all">Toutes les rondes</option>`;
-                }
+                if (filterSelect) filterSelect.innerHTML = `<option value="all">Toutes les rondes</option>`;
                 return;
             }
-        
             const matchesByRound = {};
             playedMatches.forEach(m => {
                 if (!matchesByRound[m.round]) matchesByRound[m.round] = [];
                 matchesByRound[m.round].push(m);
             });
-        
             const sortedRounds = Object.keys(matchesByRound).sort((a, b) => b - a);
-            
             if (filterSelect) {
                 const currentSelected = filterSelect.value;
-                let filterOptionsHtml = `<option value="all">Toutes les rondes</option>`;
-                sortedRounds.forEach(round => {
-                    filterOptionsHtml += `<option value="${round}">Ronde ${round}</option>`;
-                });
-                filterSelect.innerHTML = filterOptionsHtml;
-                if (currentSelected && [...filterSelect.options].some(o => o.value === currentSelected)) {
-                    filterSelect.value = currentSelected;
-                }
+                filterSelect.innerHTML = `<option value="all">Toutes les rondes</option>` + sortedRounds.map(r => `<option value="${r}">Ronde ${r}</option>`).join('');
+                if (currentSelected && [...filterSelect.options].some(o => o.value === currentSelected)) filterSelect.value = currentSelected;
             }
-
             const selectedRound = filterSelect ? filterSelect.value : 'all';
             const roundsToDisplay = selectedRound === 'all' ? sortedRounds : sortedRounds.filter(r => String(r) === String(selectedRound));
-
             if (roundsToDisplay.length === 0) {
                 container.innerHTML = `<p class="text-gray-400 italic text-center py-8">Aucun match trouvé pour cette ronde.</p>`;
                 return;
             }
-
-            let html = "";
-            roundsToDisplay.forEach(round => {
-                html += `
-                    <div class="bg-gray-50 border border-gray-100 rounded-xl p-4">
-                        <h3 class="text-sm font-black text-blue-700 uppercase tracking-wider mb-3 pb-1 border-b border-gray-200">
-                            Ronde ${round}
-                        </h3>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                `;
-        
-                matchesByRound[round].forEach(m => {
-                    html += `
-                        <div class="flex justify-between items-center text-sm bg-white px-4 py-3 rounded-lg border border-gray-200 shadow-sm">
-                            <span class="text-xs bg-gray-100 text-gray-500 font-mono px-2 py-0.5 rounded font-bold mr-2">T.${m.court}</span>
-                            <div class="flex-1 flex justify-between items-center gap-3">
-                                <span class="text-right flex-1 ${m.scoreA > m.scoreB ? 'font-bold text-gray-900' : 'text-gray-500'}">${m.teamA}</span>
-                                <span class="font-mono bg-blue-50 text-blue-800 px-3 py-1 rounded-md font-black min-w-[80px] text-center whitespace-nowrap mx-2">${m.scoreA} - ${m.scoreB}</span>
-                                <span class="text-left flex-1 ${m.scoreB > m.scoreA ? 'font-bold text-gray-900' : 'text-gray-500'}">${m.teamB}</span>
+            container.innerHTML = roundsToDisplay.map(round => `
+                <div class="bg-gray-50 border border-gray-100 rounded-xl p-4">
+                    <h3 class="text-sm font-black text-blue-700 uppercase tracking-wider mb-3 pb-1 border-b border-gray-200">Ronde ${round}</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        ${matchesByRound[round].map(m => `
+                            <div class="flex justify-between items-center text-sm bg-white px-4 py-3 rounded-lg border border-gray-200 shadow-sm">
+                                <span class="text-xs bg-gray-100 text-gray-500 font-mono px-2 py-0.5 rounded font-bold mr-2">T.${m.court}</span>
+                                <div class="flex-1 flex justify-between items-center gap-3">
+                                    <span class="text-right flex-1 ${m.scoreA > m.scoreB ? 'font-bold text-gray-900' : 'text-gray-500'}">${m.teamA}</span>
+                                    <span class="font-mono bg-blue-50 text-blue-800 px-3 py-1 rounded-md font-black min-w-[80px] text-center whitespace-nowrap mx-2">${m.scoreA} - ${m.scoreB}</span>
+                                    <span class="text-left flex-1 ${m.scoreB > m.scoreA ? 'font-bold text-gray-900' : 'text-gray-500'}">${m.teamB}</span>
+                                </div>
                             </div>
-                        </div>
-                    `;
-                });
-        
-                html += `
-                        </div>
+                        `).join('')}
                     </div>
-                `;
-            });
-        
-            container.innerHTML = html;
+                </div>
+            `).join('');
         }
         
-        // --- LOGIQUE CARROUSEL TV PARAMÉTRABLE (FIX 4) ---
         function startTvCarousel() {
             stopTvCarousel();
-        
+            const delaySec = sanitizeCarouselDelay(carouselDelay);
+            carouselDelay = delaySec;
+            lastAppliedTvDelay = delaySec;
+
             buildTvSlides();
             renderTvSlide();
         
-            const delayMs = (carouselDelay || 5) * 1000;
+            const delayMs = delaySec * 1000;
             const labelEl = document.getElementById('tv-delay-label');
-            if (labelEl) labelEl.innerText = `Changement automatique toutes les ${carouselDelay} secondes`;
+            if (labelEl) labelEl.innerText = `Changement automatique toutes les ${delaySec} secondes`;
 
             tvInterval = setInterval(() => {
                 if (tvSlides.length > 1) {
@@ -1524,327 +1357,202 @@
             }
         }
 
-        // FIX 3: Rotation terrain pour exempts / arbitres sur l'écran TV
         function buildTvSlides() {
             tvSlides = [];
             const activeRound = currentRound || 1;
-        
             const roundLabel = document.getElementById('tv-round-label');
             if (roundLabel) roundLabel.innerText = `Ronde ${activeRound}`;
         
             const currentRoundMatches = (matches || []).filter(m => Number(m.round) === Number(activeRound));
-        
             if (currentRoundMatches.length === 0) {
                 tvSlides.push({ type: 'empty', title: 'En attente du lancement...' });
             } else {
-                const allTournamentTeams = teams || [];
                 const activeTeamsInRound = new Set();
-                
                 currentRoundMatches.forEach(m => {
                     if (!m.isBye && m.court > 0 && m.court <= courtsCount) {
-                        activeTeamsInRound.add(m.teamA);
-                        activeTeamsInRound.add(m.teamB);
+                        activeTeamsInRound.add(m.teamA); activeTeamsInRound.add(m.teamB);
                     }
                 });
-        
-                const availableReferees = allTournamentTeams.filter(t => !activeTeamsInRound.has(t));
-        
+                const availableReferees = (teams || []).filter(t => !activeTeamsInRound.has(t));
                 currentRoundMatches.forEach(m => {
                     if (!m.isBye && m.court > 0 && m.court <= courtsCount) {
-                        let refereeName = availableReferees.length === 0 
-                            ? `Auto (${m.teamA})` 
-                            : availableReferees[(m.court - 1) % availableReferees.length];
-                            
+                        const refereeName = availableReferees.length === 0 ? `Auto (${m.teamA})` : availableReferees[(m.court - 1) % availableReferees.length];
                         tvSlides.push({ type: 'match', data: m, referee: refereeName });
                     }
                 });
-        
-                // Construction de l'écran des équipes au repos avec attribution explicite du terrain d'arbitrage
                 const exempts = currentRoundMatches.filter(m => m.isBye);
                 if (availableReferees.length > 0 || exempts.length > 0) {
-                    const refereeAssignments = availableReferees.map((teamName, index) => {
-                        const courtAssigned = (index % Math.max(1, courtsCount)) + 1;
-                        return { team: teamName, court: courtAssigned };
-                    });
+                    const refereeAssignments = availableReferees.map((teamName, index) => ({
+                        team: teamName, court: (index % Math.max(1, courtsCount)) + 1
+                    }));
                     tvSlides.push({ type: 'exempt', data: exempts, referees: refereeAssignments });
                 }
             }
-        
-            if (typeof currentTvIndex === 'undefined' || currentTvIndex >= tvSlides.length) {
-                currentTvIndex = 0;
-            }
-        
-            renderTvSlide();
+            if (typeof currentTvIndex === 'undefined' || currentTvIndex >= tvSlides.length) currentTvIndex = 0;
         }
 
         function renderTvSlide() {
             const container = document.getElementById('tv-carousel-container');
             const bulletsContainer = document.getElementById('tv-bullets');
             if (!container) return;
-            
             const roundLabel = document.getElementById('tv-round-label');
             if (roundLabel) roundLabel.innerText = `Ronde ${currentRound || 1}`;
+            const labelEl = document.getElementById('tv-delay-label');
+            if (labelEl) labelEl.innerText = `Changement automatique toutes les ${sanitizeCarouselDelay(carouselDelay)} secondes`;
         
-            if (!tvSlides || tvSlides.length === 0) {
-                tvSlides = [{ type: 'empty', title: 'Attente du tournoi' }];
-            }
-        
+            if (!tvSlides || tvSlides.length === 0) tvSlides = [{ type: 'empty', title: 'Attente du tournoi' }];
             if (currentTvIndex >= tvSlides.length) currentTvIndex = 0;
-            
             const slide = tvSlides[currentTvIndex];
         
             if (slide.type === 'empty') {
-                container.innerHTML = `
-                    <div class="text-center py-12">
-                        <i class="fa-solid fa-volleyball text-6xl text-amber-500 animate-bounce mb-6"></i>
-                        <h2 class="text-2xl sm:text-3xl font-extrabold text-white">En attente du lancement...</h2>
-                    </div>`;
-            } 
-            else if (slide.type === 'match') {
+                container.innerHTML = `<div class="text-center py-12"><i class="fa-solid fa-volleyball text-6xl text-amber-500 animate-bounce mb-6"></i><h2 class="text-2xl sm:text-3xl font-extrabold text-white">En attente du lancement...</h2></div>`;
+            } else if (slide.type === 'match') {
                 const m = slide.data;
                 const referee = slide.referee || 'Auto';
                 const scoreA = (m.scoreA !== null && m.scoreA !== undefined && m.scoreA !== "") ? m.scoreA : '-';
                 const scoreB = (m.scoreB !== null && m.scoreB !== undefined && m.scoreB !== "") ? m.scoreB : '-';
-        
                 container.innerHTML = `
                     <div class="text-center flex flex-col justify-between h-full space-y-4 py-2">
                         <div class="flex flex-col items-center gap-2">
-                            <div class="bg-amber-400 text-gray-950 font-black text-2xl sm:text-3xl px-8 py-2 rounded-2xl shadow-lg uppercase">
-                                 TERRAIN ${m.court}
-                            </div>
+                            <div class="bg-amber-400 text-gray-950 font-black text-2xl sm:text-3xl px-8 py-2 rounded-2xl shadow-lg uppercase">TERRAIN ${m.court}</div>
                             <div class="text-xs sm:text-sm text-gray-300 font-semibold bg-gray-900/80 px-4 py-1 rounded-full border border-gray-800 flex items-center gap-2">
                                 <i class="fa-solid fa-whistle text-amber-400"></i> Arb : <span class="text-amber-400 font-bold">${referee}</span>
                             </div>
                         </div>
-                        
                         <div class="flex items-center justify-center gap-2 sm:gap-4 w-full my-auto">
-                            <div class="flex-1 text-right text-xl sm:text-3xl font-extrabold truncate text-white">
-                                ${m.teamA}
-                            </div>
-                            <div class="min-w-[50px] sm:min-w-[70px] text-center font-black text-3xl sm:text-5xl text-amber-400 font-mono bg-gray-950/60 py-2 px-3 rounded-2xl border border-gray-800">
-                                ${scoreA}
-                            </div>
+                            <div class="flex-1 text-right text-xl sm:text-3xl font-extrabold truncate text-white">${m.teamA}</div>
+                            <div class="min-w-[50px] sm:min-w-[70px] text-center font-black text-3xl sm:text-5xl text-amber-400 font-mono bg-gray-950/60 py-2 px-3 rounded-2xl border border-gray-800">${scoreA}</div>
                             <div class="text-gray-500 font-bold text-sm sm:text-base px-1">VS</div>
-                            <div class="min-w-[50px] sm:min-w-[70px] text-center font-black text-3xl sm:text-5xl text-amber-400 font-mono bg-gray-950/60 py-2 px-3 rounded-2xl border border-gray-800">
-                                ${scoreB}
-                            </div>
-                            <div class="flex-1 text-left text-xl sm:text-3xl font-extrabold truncate text-white">
-                                ${m.teamB}
-                            </div>
+                            <div class="min-w-[50px] sm:min-w-[70px] text-center font-black text-3xl sm:text-5xl text-amber-400 font-mono bg-gray-950/60 py-2 px-3 rounded-2xl border border-gray-800">${scoreB}</div>
+                            <div class="flex-1 text-left text-xl sm:text-3xl font-extrabold truncate text-white">${m.teamB}</div>
                         </div>
-                        
-                        <div class="text-xs sm:text-sm font-bold tracking-widest uppercase">
-                            ${m.played ? '<span class="text-emerald-400">Terminé</span>' : '<span class="text-amber-400 animate-pulse">En cours</span>'}
-                        </div>
+                        <div class="text-xs sm:text-sm font-bold tracking-widest uppercase">${m.played ? '<span class="text-emerald-400">Terminé</span>' : '<span class="text-amber-400 animate-pulse">En cours</span>'}</div>
                     </div>`;
-            }
-            else if (slide.type === 'exempt') {
+            } else if (slide.type === 'exempt') {
                 const listExempts = slide.data ? slide.data.map(m => `<li class="text-lg font-bold text-amber-300 bg-gray-950/60 p-3 rounded-xl border border-amber-500/30 flex justify-between items-center"><span>${m.teamA}</span> <span class="text-xs bg-amber-500/20 text-amber-300 px-2 py-1 rounded-full">Exempt / Repos</span></li>`).join('') : '';
                 const listReferees = slide.referees ? slide.referees.map(r => `<li class="text-lg font-bold text-gray-200 bg-gray-950/40 p-3 rounded-xl border border-gray-800 flex justify-between items-center"><span>${r.team}</span> <span class="text-xs bg-emerald-500/20 text-emerald-300 px-2.5 py-1 rounded-full">Arbitre Terrain ${r.court}</span></li>`).join('') : '';
-
-                container.innerHTML = `
-                    <div class="text-center py-4">
-                        <div class="inline-block mx-auto bg-gray-800 text-gray-100 font-bold text-lg px-6 py-2 rounded-xl mb-4">
-                            📢 Équipes au Repos & Affectations Arbitres
-                        </div>
-                        <ul class="max-w-xl mx-auto space-y-2 mt-2">
-                            ${listExempts}
-                            ${listReferees}
-                        </ul>
-                    </div>`;
+                container.innerHTML = `<div class="text-center py-4"><div class="inline-block mx-auto bg-gray-800 text-gray-100 font-bold text-lg px-6 py-2 rounded-xl mb-4">📢 Équipes au Repos & Affectations Arbitres</div><ul class="max-w-xl mx-auto space-y-2 mt-2">${listExempts}${listReferees}</ul></div>`;
             }
-        
             if (bulletsContainer) {
-                bulletsContainer.innerHTML = tvSlides.map((_, i) => `
-                    <span class="w-2.5 h-2.5 rounded-full transition-all duration-300 ${i === currentTvIndex ? 'bg-amber-400 w-6' : 'bg-gray-700'}"></span>
-                `).join('');
+                bulletsContainer.innerHTML = tvSlides.map((_, i) => `<span class="w-2.5 h-2.5 rounded-full transition-all duration-300 ${i === currentTvIndex ? 'bg-amber-400 w-6' : 'bg-gray-700'}"></span>`).join('');
             }
-        
             container.style.opacity = '1';
         }
 
-        // --- GESTION DU CHRONOMÈTRE LOCAL + SIGNAL SONORE (FIX 2) ---
-        
         function playBuzzerSound() {
             try {
                 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
                 const osc = audioCtx.createOscillator();
                 const gain = audioCtx.createGain();
-                
                 osc.type = 'sawtooth';
-                osc.frequency.setValueAtTime(440, audioCtx.currentTime); // La 440 Hz
+                osc.frequency.setValueAtTime(440, audioCtx.currentTime);
                 osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.5);
-
                 gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
                 gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 1.5);
-
-                osc.connect(gain);
-                gain.connect(audioCtx.destination);
-
-                osc.start();
-                osc.stop(audioCtx.currentTime + 1.5);
-            } catch (e) {
-                console.warn("Web Audio API non autorisée ou indisponible");
-            }
+                osc.connect(gain); gain.connect(audioCtx.destination);
+                osc.start(); osc.stop(audioCtx.currentTime + 1.5);
+            } catch (e) { console.warn("Web Audio API non autorisée"); }
         }
 
         function startLocalTimerLoop() {
             if (localTimerInterval) clearInterval(localTimerInterval);
-
             calculateAndUpdateTime();
-
-            localTimerInterval = setInterval(() => {
-                calculateAndUpdateTime();
-            }, 1000);
+            localTimerInterval = setInterval(calculateAndUpdateTime, 1000);
         }
 
         function stopLocalTimerLoop() {
-            if (localTimerInterval) {
-                clearInterval(localTimerInterval);
-                localTimerInterval = null;
-            }
+            if (localTimerInterval) { clearInterval(localTimerInterval); localTimerInterval = null; }
         }
 
         function calculateAndUpdateTime() {
             if (timerState.isRunning && timerState.endTime) {
-                const now = Date.now();
-                const remainingMs = timerState.endTime - now;
+                const remainingMs = timerState.endTime - Date.now();
                 const prevSeconds = timerState.remainingSeconds;
                 timerState.remainingSeconds = Math.max(0, Math.floor(remainingMs / 1000));
-
                 if (prevSeconds > 0 && timerState.remainingSeconds === 0) {
-                    timerState.isRunning = false;
-                    stopLocalTimerLoop();
-                    playBuzzerSound(); // Signal sonore au passage à 00:00
+                    timerState.isRunning = false; stopLocalTimerLoop(); playBuzzerSound();
                 }
             }
             updateTimerDisplays();
         }
 
         function startTimer() {
-            // FIX 1: Vérification sécurisée du ciblage #timerInput
             const inputEl = document.getElementById('timerInput');
             const inputMin = inputEl ? (parseInt(inputEl.value, 10) || 15) : (timerState.durationMinutes || 15);
-            let secondsToRun = timerState.remainingSeconds;
-
-            if (secondsToRun <= 0) {
-                secondsToRun = inputMin * 60;
-            }
-
-            timerState.durationMinutes = inputMin;
-            timerState.remainingSeconds = secondsToRun;
-            timerState.isRunning = true;
-            timerState.endTime = Date.now() + (secondsToRun * 1000);
-
-            saveState();
-            startLocalTimerLoop();
+            const secondsToRun = timerState.remainingSeconds > 0 ? timerState.remainingSeconds : inputMin * 60;
+            timerState = { durationMinutes: inputMin, remainingSeconds: secondsToRun, isRunning: true, endTime: Date.now() + secondsToRun * 1000 };
+            saveState(); startLocalTimerLoop();
         }
         
         function pauseTimer() {
-            timerState.isRunning = false;
-            timerState.endTime = null;
-            stopLocalTimerLoop();
-            saveState();
+            timerState.isRunning = false; timerState.endTime = null;
+            stopLocalTimerLoop(); saveState();
         }
         
-        // FIX 1: Correctif ciblage timerInput dans resetTimer() pour éviter NaN
         function resetTimer() {
             pauseTimer();
             const inputEl = document.getElementById('timerInput');
             const inputMin = inputEl ? (parseInt(inputEl.value, 10) || 15) : (timerState.durationMinutes || 15);
-            timerState.durationMinutes = inputMin;
-            timerState.remainingSeconds = inputMin * 60;
-            timerState.endTime = null;
-            saveState();
-            updateTimerDisplays();
+            timerState = { durationMinutes: inputMin, remainingSeconds: inputMin * 60, isRunning: false, endTime: null };
+            saveState(); updateTimerDisplays();
         }
         
         function updateTimerDisplays() {
             const minutes = Math.floor(timerState.remainingSeconds / 60);
             const seconds = timerState.remainingSeconds % 60;
             const formattedTime = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
-        
             const adminDisplay = document.getElementById('adminTimerDisplay');
             const publicDisplay = document.getElementById('publicTimerDisplay');
-        
             if (adminDisplay) adminDisplay.textContent = formattedTime;
             if (publicDisplay) publicDisplay.textContent = formattedTime;
         }
         
         function loadTimerState() {
             const saved = localStorage.getItem('volley_tournament_state');
-            if (saved) {
-                try {
-                    const parsed = JSON.parse(saved);
-                    if (parsed.timerState) {
-                        timerState = parsed.timerState;
-                        const input = document.getElementById('timerInput');
-                        if (input) input.value = timerState.durationMinutes || 15;
-                        if (timerState.isRunning && timerState.endTime) {
-                            startLocalTimerLoop();
-                        }
-                    }
-                } catch(e) { console.error(e); }
-            }
+            if (!saved) return;
+            try {
+                const parsed = JSON.parse(saved);
+                if (parsed.carouselDelay !== undefined && parsed.carouselDelay !== null) {
+                    carouselDelay = sanitizeCarouselDelay(parsed.carouselDelay);
+                    const carouselInput = document.getElementById('carousel-delay-input');
+                    if (carouselInput) carouselInput.value = carouselDelay;
+                }
+                if (parsed.timerState) {
+                    timerState = parsed.timerState;
+                    const input = document.getElementById('timerInput');
+                    if (input) input.value = timerState.durationMinutes || 15;
+                    if (timerState.isRunning && timerState.endTime) startLocalTimerLoop();
+                }
+            } catch (e) { console.error(e); }
         }
 
-        // --- EXPORTATIONS IMPRESSION / PDF & EXCEL (FIX 2) ---
         function exportStandingsPDF() {
             const { jsPDF } = window.jspdf;
             const doc = new jsPDF();
-            
             doc.text("Tournoi Volley 4x4 Casson - Classement Général", 14, 15);
-            
-            const standings = computeStandings();
-            const tableData = standings.map((row, index) => [
-                index + 1,
-                row.name,
-                row.pts,
-                row.played,
-                row.won,
-                row.lost,
-                row.buchholz
-            ]);
-
-            doc.autoTable({
-                head: [['Pos', 'Équipe', 'Pts', 'M.J.', 'G', 'P', 'Buchholz']],
-                body: tableData,
-                startY: 22,
-                theme: 'striped'
-            });
-
+            const tableData = computeStandings().map((row, index) => [index + 1, row.name, row.pts, row.played, row.won, row.lost, row.buchholz]);
+            doc.autoTable({ head: [['Pos', 'Équipe', 'Pts', 'M.J.', 'G', 'P', 'Buchholz']], body: tableData, startY: 22, theme: 'striped' });
             doc.save("classement_tournoi_volley.pdf");
         }
 
         function exportStandingsExcel() {
-            const standings = computeStandings();
-            const data = standings.map((row, index) => ({
-                Position: index + 1,
-                Équipe: row.name,
-                Points: row.pts,
-                "Matchs Joués": row.played,
-                Gagnés: row.won,
-                Perdus: row.lost,
-                "Points Buchholz": row.buchholz
+            const data = computeStandings().map((row, index) => ({
+                Position: index + 1, Équipe: row.name, Points: row.pts, "Matchs Joués": row.played,
+                Gagnés: row.won, Perdus: row.lost, "Points Buchholz": row.buchholz
             }));
-
             const ws = XLSX.utils.json_to_sheet(data);
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, "Classement");
             XLSX.writeFile(wb, "classement_tournoi_volley.xlsx");
         }
 
-        // --- AUTHENTIFICATION ADMINISTRATION ---
-        function isAdminUnlocked() {
-            return sessionStorage.getItem('admin_authenticated') === 'true';
-        }
+        function isAdminUnlocked() { return sessionStorage.getItem('admin_authenticated') === 'true'; }
         
         function updateAdminUI() {
             const isUnlocked = isAdminUnlocked();
             const btnLabel = document.getElementById('admin-auth-label');
             const btnIcon = document.getElementById('admin-auth-icon');
             const btn = document.getElementById('admin-auth-btn');
-        
             if (btnLabel && btnIcon) {
                 if (isUnlocked) {
                     btnLabel.innerText = "Déconnexion Admin";
@@ -1856,76 +1564,47 @@
                     if (btn) btn.className = "flex items-center gap-2 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs py-2 px-3 rounded-xl transition shadow-sm";
                 }
             }
-        
-            document.querySelectorAll('.admin-only').forEach(el => {
-                if (isUnlocked) {
-                    el.classList.remove('hidden');
-                } else {
-                    el.classList.add('hidden');
-                }
-            });
+            document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('hidden', !isUnlocked));
         }
         
         window.toggleAdminAuth = function() {
             if (isAdminUnlocked()) {
-                signOut(auth).then(() => {
-                    sessionStorage.removeItem('admin_authenticated');
-                    updateAdminUI();
-                }).catch((err) => {
-                    console.error("Erreur déconnexion Firebase :", err);
-                });
-            } else {
-                openAdminModal();
-            }
+                signOut(auth).then(() => { sessionStorage.removeItem('admin_authenticated'); updateAdminUI(); }).catch(err => console.error(err));
+            } else { openAdminModal(); }
         };
         
         window.openAdminModal = function() {
             const modal = document.getElementById('admin-auth-modal');
             if (!modal) return;
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-            setTimeout(() => {
-                const input = document.getElementById('admin-password-input');
-                if (input) input.focus();
-            }, 100);
+            modal.classList.remove('hidden'); modal.classList.add('flex');
+            setTimeout(() => document.getElementById('admin-password-input')?.focus(), 100);
         };
         
         window.closeAdminModal = function() {
             const modal = document.getElementById('admin-auth-modal');
-            if (modal) {
-                modal.classList.add('hidden');
-                modal.classList.remove('flex');
-            }
+            if (!modal) return;
+            modal.classList.add('hidden'); modal.classList.remove('flex');
         };
         
-        // FIX 1: Authentification anonyme Firebase post-validation
         window.handleAdminAuth = function(event) {
             event.preventDefault();
             const input = document.getElementById('admin-password-input');
             const errorMsg = document.getElementById('auth-error-msg');
-            
-            // Note: En production Firebase, il est recommandé de migrer ce contrôle vers Firebase Auth Custom Claims / Cloud Functions.
             if (input.value === "ascvb") {
-                signInAnonymously(auth)
-                    .then(() => {
-                        sessionStorage.setItem('admin_authenticated', 'true');
-                        if (errorMsg) errorMsg.classList.add('hidden');
-                        input.value = '';
-                        closeAdminModal();
-                        updateAdminUI();
-                    })
-                    .catch((error) => {
-                        console.error("Erreur connexion anonyme Firebase :", error);
-                        alert("Erreur lors de la connexion au serveur Firebase.");
-                    });
+                signInAnonymously(auth).then(() => {
+                    sessionStorage.setItem('admin_authenticated', 'true');
+                    errorMsg?.classList.add('hidden');
+                    input.value = '';
+                    closeAdminModal();
+                    updateAdminUI();
+                }).catch(error => { console.error(error); alert("Erreur lors de la connexion au serveur Firebase."); });
             } else {
-                if (errorMsg) errorMsg.classList.remove('hidden');
+                errorMsg?.classList.remove('hidden');
                 input.value = '';
                 input.focus();
             }
         };
         
-        // Expositions globales
         window.navigateToView = navigateToView;
         window.renderSingleMatchView = renderSingleMatchView;
         window.openInNewTab = openInNewTab;
@@ -1956,11 +1635,8 @@
             updateTimerDisplays();
         
             onAuthStateChanged(auth, (user) => {
-                if (user) {
-                    sessionStorage.setItem('admin_authenticated', 'true');
-                } else {
-                    sessionStorage.removeItem('admin_authenticated');
-                }
+                if (user) sessionStorage.setItem('admin_authenticated', 'true');
+                else sessionStorage.removeItem('admin_authenticated');
                 updateAdminUI();
             });
 
@@ -1968,13 +1644,9 @@
             const viewParam = params.get('view');
             const matchIdParam = params.get('matchId');
             
-            if (viewParam === 'score-entry' && matchIdParam) {
-                navigateToView('score-entry', matchIdParam);
-            } else if (viewParam) {
-                navigateToView(viewParam);
-            } else {
-                navigateToView('admin');
-            }
+            if (viewParam === 'score-entry' && matchIdParam) navigateToView('score-entry', matchIdParam);
+            else if (viewParam) navigateToView(viewParam);
+            else navigateToView('admin');
         });
     </script>
 </body>
