@@ -339,6 +339,9 @@
                             <button onclick="toggleFinalRoundMode()" id="final-round-btn" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 shadow-sm">
                                 <i class="fa-solid fa-flag-checkered"></i> <span id="final-round-label">Dernière ronde</span>
                             </button>
+                            <button onclick="previousRound()" id="prev-round-btn" disabled class="bg-gray-100 text-gray-400 font-semibold text-xs px-3 py-1.5 rounded-lg transition-all cursor-not-allowed">
+                                <i class="fa-solid fa-arrow-left mr-1"></i> Ronde Précédente
+                            </button>
                             <button onclick="nextRound()" id="next-round-btn" disabled class="bg-gray-100 text-gray-400 font-semibold text-xs px-3 py-1.5 rounded-lg transition-all cursor-not-allowed">
                                 Ronde Suivante <i class="fa-solid fa-arrow-right ml-1"></i>
                             </button>
@@ -1589,6 +1592,27 @@
             generateRound();
         }
 
+        function previousRound() {
+            if (!tournamentActive || Number(currentRound) <= 1) return;
+
+            const targetRound = Number(currentRound) - 1;
+            const hasMatchesInTargetRound = matches.some(m => Number(m.round) === targetRound);
+            if (!hasMatchesInTargetRound) {
+                alert(`Aucun match trouvé pour la Ronde ${targetRound}.`);
+                return;
+            }
+
+            if (!confirm(`Revenir à la Ronde ${targetRound} pour modifier ou corriger ses scores ?`)) {
+                return;
+            }
+
+            currentRound = targetRound;
+            isFinalRound = false;
+            tournamentFinished = false;
+            saveState();
+            refreshActiveView();
+        }
+
         function nextRound() {
             if (tournamentFinished) {
                 alert("Le tournoi est terminé. Cliquez sur « Annuler fin » en bas de la page pour ajouter une ronde.");
@@ -1655,7 +1679,6 @@
                 pastOpponents[t] = new Set();
             });
 
-            // On compte uniquement les matchs réels (pas les BYE, pas les matchs annulés)
             matches.forEach(m => {
                 if (m.isBye) {
                     if (byeCounts[m.teamA] !== undefined) byeCounts[m.teamA]++;
@@ -1704,7 +1727,6 @@
                     };
                 });
 
-            // Tri strict : les équipes avec le MOINS de matchs joués passent EN PREMIER
             stats.sort((a, b) =>
                 a.playedCount - b.playedCount ||
                 a.byeCount - b.byeCount ||
@@ -1727,7 +1749,6 @@
                 }
             }
 
-            // Si plus d'équipes que de places sur les terrains libres, on garde celles en retard de matchs
             const benchedTeams = [];
             if (maxSlotsTeams > 0 && pool.length > maxSlotsTeams) {
                 benchedTeams.push(...pool.slice(maxSlotsTeams));
@@ -1736,7 +1757,6 @@
 
             const newPairings = [];
             if (pool.length % 2 !== 0) {
-                // On met en BYE l'équipe du pool qui a le PLUS de matchs joués (et le moins de BYE)
                 const poolStats = pool.map(name => stats.find(s => s.name === name));
                 poolStats.sort((a, b) => b.playedCount - a.playedCount || a.byeCount - b.byeCount);
                 const byeTeam = poolStats[0].name;
@@ -1780,16 +1800,40 @@
 
         function updateMatchScore(matchId, field, value) {
             const matchIndex = matches.findIndex(m => m.id === matchId);
-            if (matchIndex !== -1) {
-                const numericValue = value === "" ? null : parseInt(value, 10);
-                matches[matchIndex][field] = numericValue;
-                if (isFirebaseActive) {
-                    set(ref(db, `tournament_shared_state/matches/${matchIndex}/${field}`), numericValue).catch(err => console.error(err));
-                } else {
-                    saveState();
-                }
-                showScoreSaveToast();
+            if (matchIndex === -1) return;
+
+            const numericValue = value === "" ? null : parseInt(value, 10);
+            matches[matchIndex][field] = numericValue;
+
+            const match = matches[matchIndex];
+            const bothValid = match.scoreA !== null && match.scoreA !== undefined && !isNaN(match.scoreA)
+                && match.scoreB !== null && match.scoreB !== undefined && !isNaN(match.scoreB);
+            if (bothValid && Number(match.scoreA) !== Number(match.scoreB)) {
+                match.played = true;
             }
+
+            localStorage.setItem('volley_tournament_state', JSON.stringify({
+                teams, currentRound, tournamentActive, tournamentFinished,
+                isFinalRound, targetRounds,
+                matches, courtsCount, carouselDelay, timerState
+            }));
+
+            if (isFirebaseActive) {
+                set(ref(db, `tournament_shared_state/matches/${matchIndex}/${field}`), numericValue)
+                    .then(() => {
+                        renderStandingsTable('standings-body');
+                        renderPublicUI();
+                        renderHistoryPage();
+                        if (tournamentFinished) renderFinalePage();
+                    })
+                    .catch(err => console.error(err));
+            } else {
+                renderStandingsTable('standings-body');
+                renderPublicUI();
+                renderHistoryPage();
+                if (tournamentFinished) renderFinalePage();
+            }
+            showScoreSaveToast();
         }
 
         function computeStandings() {
@@ -1843,6 +1887,15 @@
 
             const courtsInput = document.getElementById('courts-count-input');
             if (courtsInput) courtsInput.disabled = tournamentActive && !isEditingTournament;
+
+            const prevRoundBtn = document.getElementById('prev-round-btn');
+            if (prevRoundBtn) {
+                const canPrevRound = tournamentActive && Number(currentRound) > 1;
+                prevRoundBtn.disabled = !canPrevRound;
+                prevRoundBtn.className = canPrevRound
+                    ? "bg-slate-700 text-white font-semibold text-xs px-3 py-1.5 rounded-lg hover:bg-slate-800 transition-all cursor-pointer"
+                    : "bg-gray-100 text-gray-400 font-semibold text-xs px-3 py-1.5 rounded-lg transition-all cursor-not-allowed";
+            }
 
             const nextRoundBtn = document.getElementById('next-round-btn');
             if (nextRoundBtn) {
@@ -2468,6 +2521,7 @@
         window.toggleEditTournamentConfig = toggleEditTournamentConfig;
         window.saveTournamentEdits = saveTournamentEdits;
         window.startTournament = startTournament;
+        window.previousRound = previousRound;
         window.nextRound = nextRound;
         window.toggleFinalRoundMode = toggleFinalRoundMode;
         window.openCreateMatchModal = openCreateMatchModal;
