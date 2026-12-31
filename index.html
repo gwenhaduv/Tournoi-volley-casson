@@ -1655,6 +1655,7 @@
                 pastOpponents[t] = new Set();
             });
 
+            // On compte uniquement les matchs réels (pas les BYE, pas les matchs annulés)
             matches.forEach(m => {
                 if (m.isBye) {
                     if (byeCounts[m.teamA] !== undefined) byeCounts[m.teamA]++;
@@ -1703,10 +1704,8 @@
                     };
                 });
 
-            const maxPlayed = stats.reduce((max, s) => Math.max(max, s.playedCount), 0);
-
+            // Tri strict : les équipes avec le MOINS de matchs joués passent EN PREMIER
             stats.sort((a, b) =>
-                (maxPlayed - b.playedCount) - (maxPlayed - a.playedCount) ||
                 a.playedCount - b.playedCount ||
                 a.byeCount - b.byeCount ||
                 b.wins - a.wins ||
@@ -1714,21 +1713,36 @@
                 b.pointsFor - a.pointsFor
             );
 
+            const freeCourtsCount = Math.max(0, courtsCount - occupiedCourtsInRound.size);
+            const maxSlotsTeams = freeCourtsCount * 2;
+
             let pool = stats.map(s => s.name);
             const finalMode = forceBalancedFinal || isFinalRound;
 
             if (finalMode && stats.length > 0) {
+                const maxPlayed = stats.reduce((max, s) => Math.max(max, s.playedCount), 0);
                 const deficitTeams = stats.filter(s => s.playedCount < maxPlayed).map(s => s.name);
                 if (deficitTeams.length >= 2) {
                     pool = deficitTeams;
                 }
             }
 
+            // Si plus d'équipes que de places sur les terrains libres, on garde celles en retard de matchs
+            const benchedTeams = [];
+            if (maxSlotsTeams > 0 && pool.length > maxSlotsTeams) {
+                benchedTeams.push(...pool.slice(maxSlotsTeams));
+                pool = pool.slice(0, maxSlotsTeams);
+            }
+
             const newPairings = [];
             if (pool.length % 2 !== 0) {
-                const byeTeam = pool.pop();
+                // On met en BYE l'équipe du pool qui a le PLUS de matchs joués (et le moins de BYE)
+                const poolStats = pool.map(name => stats.find(s => s.name === name));
+                poolStats.sort((a, b) => b.playedCount - a.playedCount || a.byeCount - b.byeCount);
+                const byeTeam = poolStats[0].name;
+                pool = pool.filter(name => name !== byeTeam);
                 newPairings.push({
-                    id: `R${currentRound}_BYE_${Date.now()}`,
+                    id: `R${currentRound}_BYE_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
                     round: currentRound, court: 0, teamA: byeTeam, teamB: "EXEMPT",
                     scoreA: 0, scoreB: 0, played: true, isBye: true
                 });
@@ -1746,14 +1760,13 @@
             newPairings.forEach(pair => {
                 if (!pair.isBye) {
                     while (occupiedCourtsInRound.has(nextCourt)) nextCourt++;
-                    const assignedCourt = nextCourt <= courtsCount ? nextCourt : 0;
-                    matches.push({
-                        id: `R${currentRound}_C${assignedCourt}_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
-                        round: currentRound, court: assignedCourt, teamA: pair.teamA, teamB: pair.teamB,
-                        scoreA: null, scoreB: null, played: false, isBye: false, manual: false
-                    });
-                    if (assignedCourt > 0) {
-                        occupiedCourtsInRound.add(assignedCourt);
+                    if (nextCourt <= courtsCount) {
+                        matches.push({
+                            id: `R${currentRound}_C${nextCourt}_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
+                            round: currentRound, court: nextCourt, teamA: pair.teamA, teamB: pair.teamB,
+                            scoreA: null, scoreB: null, played: false, isBye: false, manual: false
+                        });
+                        occupiedCourtsInRound.add(nextCourt);
                         nextCourt++;
                     }
                 } else {
@@ -1992,7 +2005,6 @@
                 }
             }
 
-            // Uniquement les matchs créés manuellement hors terrain (court === 0 && manual === true)
             const manualOffCourtMatches = currentRoundMatches.filter(m => !m.isBye && (!m.court || Number(m.court) === 0) && Boolean(m.manual));
             manualOffCourtMatches.forEach((match, idx) => {
                 activeMatchesToDrawQR.push(match);
