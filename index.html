@@ -1716,7 +1716,7 @@
                     matches.push({
                         id: `R${currentRound}_C${assignedCourt}_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
                         round: currentRound, court: assignedCourt, teamA: pair.teamA, teamB: pair.teamB,
-                        scoreA: null, scoreB: null, played: false, isBye: false
+                        scoreA: null, scoreB: null, played: false, isBye: false, manual: false
                     });
                     if (assignedCourt > 0) {
                         occupiedCourtsInRound.add(assignedCourt);
@@ -1953,9 +1953,9 @@
                 }
             }
 
-            // Matchs hors terrain (optionnels) ajoutés manuellement sur la ronde courante
-            const offCourtMatches = currentRoundMatches.filter(m => !m.isBye && (!m.court || Number(m.court) === 0));
-            offCourtMatches.forEach((match, idx) => {
+            // Uniquement les matchs créés manuellement hors terrain (court === 0 && manual === true)
+            const manualOffCourtMatches = currentRoundMatches.filter(m => !m.isBye && (!m.court || Number(m.court) === 0) && Boolean(m.manual));
+            manualOffCourtMatches.forEach((match, idx) => {
                 activeMatchesToDrawQR.push(match);
                 const refereeName = match.referee || (availableReferees.length === 0 ? 'Auto' : availableReferees[idx % availableReferees.length]);
                 courtsGrid.insertAdjacentHTML('beforeend', buildMatchCardHtml(match, `Terrain optionnel #${idx + 1}`, refereeName, true));
@@ -2047,8 +2047,8 @@
                     html += `<div class="border border-dashed border-gray-200 rounded-xl p-4 flex items-center justify-center text-xs text-gray-400 h-[92px]">Terrain ${c} libre</div>`;
                 }
             }
-            const offCourtMatches = currentRoundMatches.filter(m => !m.isBye && (!m.court || Number(m.court) === 0));
-            offCourtMatches.forEach((m, idx) => {
+            const manualOffCourtMatches = currentRoundMatches.filter(m => !m.isBye && (!m.court || Number(m.court) === 0) && Boolean(m.manual));
+            manualOffCourtMatches.forEach((m, idx) => {
                 const displayScoreA = (m.scoreA !== null && m.scoreA !== undefined && m.scoreA !== "") ? m.scoreA : '-';
                 const displayScoreB = (m.scoreB !== null && m.scoreB !== undefined && m.scoreB !== "") ? m.scoreB : '-';
                 const refereeName = m.referee || 'Auto-arbitrage';
@@ -2163,7 +2163,7 @@
                 });
                 const availableReferees = (teams || []).filter(t => !activeTeamsInRound.has(t));
                 currentRoundMatches.forEach(m => {
-                    if (!m.isBye) {
+                    if (!m.isBye && (m.court > 0 || Boolean(m.manual))) {
                         const refereeName = m.referee || (m.court > 0 && m.court <= courtsCount
                             ? (availableReferees.length === 0 ? `Auto (${m.teamA})` : availableReferees[(m.court - 1) % availableReferees.length])
                             : 'Auto');
