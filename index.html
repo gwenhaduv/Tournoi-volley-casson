@@ -605,7 +605,7 @@
             <h3 class="font-bold text-gray-900 text-lg mb-1 flex items-center gap-2">
                 <i class="fa-solid fa-plus-circle text-emerald-600"></i> Créer un match manuellement
             </h3>
-            <p class="text-xs text-gray-500 mb-4">Choisissez une équipe dans la liste ou saisissez un nom libre.</p>
+            <p class="text-xs text-gray-500 mb-4">Seuls les terrains libres de la ronde sont proposés. Choisissez ou saisissez les équipes.</p>
 
             <datalist id="teams-datalist"></datalist>
 
@@ -641,7 +641,7 @@
                 </div>
 
                 <div>
-                    <label for="manual-court" class="block text-xs font-bold text-gray-600 uppercase mb-1">Terrain</label>
+                    <label for="manual-court" class="block text-xs font-bold text-gray-600 uppercase mb-1">Terrain libre</label>
                     <select id="manual-court" class="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 font-semibold"></select>
                 </div>
 
@@ -942,7 +942,6 @@
             isEditingTournament = false;
 
             if (tournamentActive && !tournamentFinished) {
-                // Recalcule uniquement les matchs non joués de la ronde courante pour respecter les nouveaux terrains / équipes
                 const playedOrManual = matches.filter(m => Number(m.round) !== Number(currentRound) || m.played || m.manual);
                 matches = playedOrManual;
                 generateRound(true);
@@ -1010,7 +1009,6 @@
                     return;
                 }
                 isFinalRound = true;
-                // Remplace les matchs non joués de la ronde courante par une ronde finale équilibrée
                 matches = matches.filter(m => Number(m.round) !== Number(currentRound) || m.played || m.manual);
                 generateRound(false, true);
             } else {
@@ -1018,6 +1016,16 @@
                 saveState();
                 updateUI();
             }
+        }
+
+        function getOccupiedCourtsForRound(roundNum) {
+            const occupied = new Set();
+            matches.forEach(m => {
+                if (Number(m.round) === Number(roundNum) && !m.isBye && Number(m.court) > 0) {
+                    occupied.add(Number(m.court));
+                }
+            });
+            return occupied;
         }
 
         function openCreateMatchModal() {
@@ -1037,12 +1045,15 @@
             if (selB) selB.innerHTML = `<option value="">-- Liste --</option>` + optionsHtml;
             if (selRef) selRef.innerHTML = `<option value="">-- Auto --</option>` + optionsHtml;
 
+            const occupiedCourts = getOccupiedCourtsForRound(currentRound);
             if (courtSel) {
                 let courtOptions = '';
                 for (let c = 1; c <= Math.max(1, courtsCount); c++) {
-                    courtOptions += `<option value="${c}">Terrain ${c}</option>`;
+                    if (!occupiedCourts.has(c)) {
+                        courtOptions += `<option value="${c}">Terrain ${c} (libre)</option>`;
+                    }
                 }
-                courtOptions += `<option value="0">Hors terrain (0)</option>`;
+                courtOptions += `<option value="0">Hors terrain (optionnel)</option>`;
                 courtSel.innerHTML = courtOptions;
             }
 
@@ -1082,6 +1093,12 @@
             }
             if (teamA.toLowerCase() === teamB.toLowerCase()) {
                 alert("Une équipe ne peut pas jouer contre elle-même.");
+                return;
+            }
+
+            const occupiedCourts = getOccupiedCourtsForRound(currentRound);
+            if (court > 0 && occupiedCourts.has(court)) {
+                alert(`Le Terrain ${court} est déjà occupé sur la Ronde ${currentRound}. Choisissez un terrain libre ou « Hors terrain (optionnel) ».`);
                 return;
             }
 
@@ -1349,7 +1366,7 @@
                 return;
             }
         
-            courtBadge.innerText = `Terrain ${match.court}`;
+            courtBadge.innerText = match.court > 0 ? `Terrain ${match.court}` : 'Hors terrain (optionnel)';
             roundLabel.innerText = `Ronde ${match.round}`;
         
             const valA = (typeof match.scoreA === 'number') ? match.scoreA : 0;
@@ -1595,7 +1612,6 @@
         }
 
         function generateRound(preserveExistingRoundMatches = false, forceBalancedFinal = false) {
-            // Compte les matchs joués ou déjà planifiés par équipe
             const matchCounts = {};
             const byeCounts = {};
             const pastOpponents = {};
@@ -1655,7 +1671,6 @@
 
             const maxPlayed = stats.reduce((max, s) => Math.max(max, s.playedCount), 0);
 
-            // Priorité : en mode final/équilibrage, les équipes en retard sur le nombre de matchs passent en premier
             stats.sort((a, b) =>
                 (maxPlayed - b.playedCount) - (maxPlayed - a.playedCount) ||
                 a.playedCount - b.playedCount ||
@@ -1668,7 +1683,6 @@
             let pool = stats.map(s => s.name);
             const finalMode = forceBalancedFinal || isFinalRound;
 
-            // En mode dernière ronde équilibrée, on ne fait jouer que les équipes qui ont besoin d'égaliser (si au moins 2)
             if (finalMode && stats.length > 0) {
                 const deficitTeams = stats.filter(s => s.playedCount < maxPlayed).map(s => s.name);
                 if (deficitTeams.length >= 2) {
@@ -1678,7 +1692,6 @@
 
             const newPairings = [];
             if (pool.length % 2 !== 0) {
-                // Équipe exemptée : celle qui a le plus de matchs ou le moins de byes
                 const byeTeam = pool.pop();
                 newPairings.push({
                     id: `R${currentRound}_BYE_${Date.now()}`,
@@ -1872,6 +1885,42 @@
             renderStandingsTable('standings-body');
         }
 
+        function buildMatchCardHtml(match, titleLabel, refereeName, isOptionalOffCourt = false) {
+            const valA = (typeof match.scoreA === 'number') ? match.scoreA : '';
+            const valB = (typeof match.scoreB === 'number') ? match.scoreB : '';
+            const badgeStyle = isOptionalOffCourt
+                ? 'text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-full'
+                : 'text-gray-400';
+            const cardBorder = isOptionalOffCourt ? 'border-indigo-200 bg-indigo-50/30' : 'border-gray-100 bg-white';
+
+            return `
+                <div class="${cardBorder} p-4 rounded-2xl border shadow-sm flex flex-col justify-between">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-xs font-bold uppercase tracking-wider ${badgeStyle}">${titleLabel}</span>
+                        ${match.played ? '<span class="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">Terminé</span>' : '<span class="text-xs bg-grass-50 text-grass-700 px-2 py-0.5 rounded-full font-medium animate-pulse">En cours</span>'}
+                    </div>
+                    <div class="text-[11px] text-gray-500 italic mb-2"><i class="fa-solid fa-whistle text-grass-600 mr-1"></i> Arb : <strong>${refereeName}</strong>${match.manual ? ' <span class="not-italic bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded text-[10px]">Manuel</span>' : ''}</div>
+                    <div class="py-1 text-sm font-semibold text-gray-800 flex justify-between items-center">
+                        <span class="text-right flex-1">${match.teamA}</span><span class="text-xs text-gray-300 font-normal px-1">VS</span><span class="text-left flex-1">${match.teamB}</span>
+                    </div>
+                    <div class="mt-2 pt-2 border-t border-gray-50 flex items-center justify-between gap-3">
+                        <div class="flex flex-col gap-3 flex-1">
+                            <div class="flex items-center justify-center gap-2">
+                                <input type="number" min="0" id="input-scoreA-${match.id}" value="${valA}" placeholder="0" oninput="updateMatchScore('${match.id}', 'scoreA', this.value)" class="w-14 text-center p-2 border border-gray-200 rounded-lg text-base font-bold focus:outline-none focus:ring-2 focus:ring-grass-500 bg-gray-50">
+                                <span class="text-gray-400 font-bold">-</span>
+                                <input type="number" min="0" id="input-scoreB-${match.id}" value="${valB}" placeholder="0" oninput="updateMatchScore('${match.id}', 'scoreB', this.value)" class="w-14 text-center p-2 border border-gray-200 rounded-lg text-base font-bold focus:outline-none focus:ring-2 focus:ring-grass-500 bg-gray-50">
+                            </div>
+                            <a href="?view=score-entry&matchId=${match.id}" target="_blank" rel="noopener noreferrer" class="w-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-xs py-2 px-3 rounded-xl transition flex items-center justify-center gap-2 border border-emerald-200 text-center">
+                                <i class="fa-solid fa-pen-to-square"></i> fiche des scores
+                            </a>
+                        </div>
+                        <a href="?view=score-entry&matchId=${match.id}" target="_blank" rel="noopener noreferrer" title="Scanner pour ouvrir la fiche" class="w-[120px] h-[120px] bg-white hover:bg-gray-50 p-1 rounded-2xl border border-gray-200 flex-shrink-0 transition shadow-sm hover:border-emerald-300 flex items-center justify-center overflow-hidden">
+                            <div id="qrcode-match-${match.id}" class="w-full h-full flex items-center justify-center"></div>
+                        </a>
+                    </div>
+                </div>`;
+        }
+
         function renderCourts() {
             const courtsGrid = document.getElementById('courts-grid');
             if (!courtsGrid || !tournamentActive) return;
@@ -1888,43 +1937,29 @@
         
             for (let i = 1; i <= courtsCount; i++) {
                 const match = currentRoundMatches.find(m => m.court === i);
-                let courtHtml = `
-                    <div class="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm flex flex-col justify-between">
-                        <div class="flex justify-between items-center mb-2">
-                            <span class="text-xs font-bold text-gray-400 uppercase tracking-wider">Terrain ${i}</span>
-                            ${match && match.played ? '<span class="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">Terminé</span>' : '<span class="text-xs bg-grass-50 text-grass-700 px-2 py-0.5 rounded-full font-medium animate-pulse">En cours</span>'}
-                        </div>`;
                 if (match) {
                     activeMatchesToDrawQR.push(match);
                     const refereeName = match.referee || (availableReferees.length === 0 ? `Auto (${match.teamA})` : availableReferees[(i - 1) % availableReferees.length]);
-                    const valA = (typeof match.scoreA === 'number') ? match.scoreA : '';
-                    const valB = (typeof match.scoreB === 'number') ? match.scoreB : '';
-                    courtHtml += `
-                        <div class="text-[11px] text-gray-500 italic mb-2"><i class="fa-solid fa-whistle text-grass-600 mr-1"></i> Arb : <strong>${refereeName}</strong>${match.manual ? ' <span class="not-italic bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded text-[10px]">Manuel</span>' : ''}</div>
-                        <div class="py-1 text-sm font-semibold text-gray-800 flex justify-between items-center">
-                            <span class="text-right flex-1">${match.teamA}</span><span class="text-xs text-gray-300 font-normal px-1">VS</span><span class="text-left flex-1">${match.teamB}</span>
-                        </div>
-                        <div class="mt-2 pt-2 border-t border-gray-50 flex items-center justify-between gap-3">
-                            <div class="flex flex-col gap-3 flex-1">
-                                <div class="flex items-center justify-center gap-2">
-                                    <input type="number" min="0" id="input-scoreA-${match.id}" value="${valA}" placeholder="0" oninput="updateMatchScore('${match.id}', 'scoreA', this.value)" class="w-14 text-center p-2 border border-gray-200 rounded-lg text-base font-bold focus:outline-none focus:ring-2 focus:ring-grass-500 bg-gray-50">
-                                    <span class="text-gray-400 font-bold">-</span>
-                                    <input type="number" min="0" id="input-scoreB-${match.id}" value="${valB}" placeholder="0" oninput="updateMatchScore('${match.id}', 'scoreB', this.value)" class="w-14 text-center p-2 border border-gray-200 rounded-lg text-base font-bold focus:outline-none focus:ring-2 focus:ring-grass-500 bg-gray-50">
-                                </div>
-                                <a href="?view=score-entry&matchId=${match.id}" target="_blank" rel="noopener noreferrer" class="w-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-xs py-2 px-3 rounded-xl transition flex items-center justify-center gap-2 border border-emerald-200 text-center">
-                                    <i class="fa-solid fa-pen-to-square"></i> fiche des scores
-                                </a>
-                            </div>
-                            <a href="?view=score-entry&matchId=${match.id}" target="_blank" rel="noopener noreferrer" title="Scanner pour ouvrir la fiche" class="w-[120px] h-[120px] bg-white hover:bg-gray-50 p-1 rounded-2xl border border-gray-200 flex-shrink-0 transition shadow-sm hover:border-emerald-300 flex items-center justify-center overflow-hidden">
-                                <div id="qrcode-match-${match.id}" class="w-full h-full flex items-center justify-center"></div>
-                            </a>
-                        </div>`;
+                    courtsGrid.insertAdjacentHTML('beforeend', buildMatchCardHtml(match, `Terrain ${i}`, refereeName, false));
                 } else {
-                    courtHtml += `<div class="py-6 text-center text-xs text-gray-400 italic">Terrain libre (équilibrage)</div>`;
+                    courtsGrid.insertAdjacentHTML('beforeend', `
+                        <div class="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm flex flex-col justify-between">
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-xs font-bold text-gray-400 uppercase tracking-wider">Terrain ${i}</span>
+                                <span class="text-xs bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full">Libre</span>
+                            </div>
+                            <div class="py-6 text-center text-xs text-gray-400 italic">Terrain libre (équilibrage)</div>
+                        </div>`);
                 }
-                courtHtml += `</div>`;
-                courtsGrid.insertAdjacentHTML('beforeend', courtHtml);
             }
+
+            // Matchs hors terrain (optionnels) ajoutés manuellement sur la ronde courante
+            const offCourtMatches = currentRoundMatches.filter(m => !m.isBye && (!m.court || Number(m.court) === 0));
+            offCourtMatches.forEach((match, idx) => {
+                activeMatchesToDrawQR.push(match);
+                const refereeName = match.referee || (availableReferees.length === 0 ? 'Auto' : availableReferees[idx % availableReferees.length]);
+                courtsGrid.insertAdjacentHTML('beforeend', buildMatchCardHtml(match, `Terrain optionnel #${idx + 1}`, refereeName, true));
+            });
         
             activeMatchesToDrawQR.forEach(match => {
                 const container = document.getElementById(`qrcode-match-${match.id}`);
@@ -2012,6 +2047,23 @@
                     html += `<div class="border border-dashed border-gray-200 rounded-xl p-4 flex items-center justify-center text-xs text-gray-400 h-[92px]">Terrain ${c} libre</div>`;
                 }
             }
+            const offCourtMatches = currentRoundMatches.filter(m => !m.isBye && (!m.court || Number(m.court) === 0));
+            offCourtMatches.forEach((m, idx) => {
+                const displayScoreA = (m.scoreA !== null && m.scoreA !== undefined && m.scoreA !== "") ? m.scoreA : '-';
+                const displayScoreB = (m.scoreB !== null && m.scoreB !== undefined && m.scoreB !== "") ? m.scoreB : '-';
+                const refereeName = m.referee || 'Auto-arbitrage';
+                html += `
+                    <div class="border border-indigo-200 rounded-xl p-4 bg-indigo-50/40 flex flex-col justify-between shadow-inner">
+                        <div class="text-[10px] font-bold text-indigo-700 uppercase tracking-wider mb-2 flex justify-between items-center">
+                            <span class="bg-indigo-600 text-white px-2 py-0.5 rounded font-black">OPTIONNEL #${idx + 1}</span>
+                            <span class="italic text-gray-500 text-[11px]"><i class="fa-solid fa-whistle text-indigo-600 mr-0.5"></i> Arb : <strong class="text-gray-700">${refereeName}</strong></span>
+                        </div>
+                        <div class="space-y-1">
+                            <div class="flex justify-between items-center text-sm"><span class="font-medium flex-1 text-gray-700">${m.teamA}</span><span class="font-mono font-bold text-gray-900">${displayScoreA}</span></div>
+                            <div class="flex justify-between items-center text-sm"><span class="font-medium flex-1 text-gray-700">${m.teamB}</span><span class="font-mono font-bold text-gray-900">${displayScoreB}</span></div>
+                        </div>
+                    </div>`;
+            });
             grid.innerHTML = html;
         }
 
@@ -2048,7 +2100,7 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         ${matchesByRound[round].map(m => `
                             <div class="flex justify-between items-center text-sm bg-white px-4 py-3 rounded-lg border border-gray-200 shadow-sm">
-                                <span class="text-xs bg-gray-100 text-gray-500 font-mono px-2 py-0.5 rounded font-bold mr-2">T.${m.court}</span>
+                                <span class="text-xs bg-gray-100 text-gray-500 font-mono px-2 py-0.5 rounded font-bold mr-2">${m.court > 0 ? `T.${m.court}` : 'OPT'}</span>
                                 <div class="flex-1 flex justify-between items-center gap-3">
                                     <span class="text-right flex-1 ${m.scoreA > m.scoreB ? 'font-bold text-gray-900' : 'text-gray-500'}">${m.teamA}</span>
                                     <span class="font-mono bg-blue-50 text-blue-800 px-3 py-1 rounded-md font-black min-w-[80px] text-center whitespace-nowrap mx-2">${m.scoreA} - ${m.scoreB}</span>
@@ -2111,8 +2163,10 @@
                 });
                 const availableReferees = (teams || []).filter(t => !activeTeamsInRound.has(t));
                 currentRoundMatches.forEach(m => {
-                    if (!m.isBye && m.court > 0 && m.court <= courtsCount) {
-                        const refereeName = m.referee || (availableReferees.length === 0 ? `Auto (${m.teamA})` : availableReferees[(m.court - 1) % availableReferees.length]);
+                    if (!m.isBye) {
+                        const refereeName = m.referee || (m.court > 0 && m.court <= courtsCount
+                            ? (availableReferees.length === 0 ? `Auto (${m.teamA})` : availableReferees[(m.court - 1) % availableReferees.length])
+                            : 'Auto');
                         tvSlides.push({ type: 'match', data: m, referee: refereeName });
                     }
                 });
@@ -2145,12 +2199,13 @@
             } else if (slide.type === 'match') {
                 const m = slide.data;
                 const referee = slide.referee || 'Auto';
+                const courtHeading = m.court > 0 ? `TERRAIN ${m.court}` : 'TERRAIN OPTIONNEL';
                 const scoreA = (m.scoreA !== null && m.scoreA !== undefined && m.scoreA !== "") ? m.scoreA : '-';
                 const scoreB = (m.scoreB !== null && m.scoreB !== undefined && m.scoreB !== "") ? m.scoreB : '-';
                 container.innerHTML = `
                     <div class="text-center flex flex-col justify-between h-full space-y-4 py-2">
                         <div class="flex flex-col items-center gap-2">
-                            <div class="bg-amber-400 text-gray-950 font-black text-2xl sm:text-3xl px-8 py-2 rounded-2xl shadow-lg uppercase">TERRAIN ${m.court}</div>
+                            <div class="bg-amber-400 text-gray-950 font-black text-2xl sm:text-3xl px-8 py-2 rounded-2xl shadow-lg uppercase">${courtHeading}</div>
                             <div class="text-xs sm:text-sm text-gray-300 font-semibold bg-gray-900/80 px-4 py-1 rounded-full border border-gray-800 flex items-center gap-2">
                                 <i class="fa-solid fa-whistle text-amber-400"></i> Arb : <span class="text-amber-400 font-bold">${referee}</span>
                             </div>
