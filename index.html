@@ -605,7 +605,7 @@
             <h3 class="font-bold text-gray-900 text-lg mb-1 flex items-center gap-2">
                 <i class="fa-solid fa-plus-circle text-emerald-600"></i> Créer un match manuellement
             </h3>
-            <p class="text-xs text-gray-500 mb-4">Seuls les terrains libres de la ronde sont proposés. Choisissez ou saisissez les équipes.</p>
+            <p class="text-xs text-gray-500 mb-4">Seules les équipes libres et les terrains libres de la ronde sont proposés.</p>
 
             <datalist id="teams-datalist"></datalist>
 
@@ -1028,6 +1028,31 @@
             return occupied;
         }
 
+        function getBusyTeamsForRound(roundNum) {
+            const busy = new Set();
+            matches.forEach(m => {
+                if (Number(m.round) === Number(roundNum)) {
+                    if (m.teamA && m.teamA !== 'EXEMPT') busy.add(m.teamA.toLowerCase());
+                    if (m.teamB && m.teamB !== 'EXEMPT') busy.add(m.teamB.toLowerCase());
+                }
+            });
+            return busy;
+        }
+
+        function cancelMatch(matchId) {
+            const idx = matches.findIndex(m => m.id === matchId);
+            if (idx === -1) return;
+            const match = matches[idx];
+            const label = match.court > 0 ? `Terrain ${match.court}` : 'Terrain optionnel';
+            if (!confirm(`Annuler et supprimer définitivement le match (${label} : ${match.teamA} vs ${match.teamB}) ?`)) {
+                return;
+            }
+            matches.splice(idx, 1);
+            saveState();
+            refreshActiveView();
+            showScoreSaveToast();
+        }
+
         function openCreateMatchModal() {
             if (!tournamentActive || tournamentFinished) {
                 alert("Lancez le tournoi (et vérifiez qu'il n'est pas terminé) avant d'ajouter un match.");
@@ -1039,10 +1064,13 @@
             const selRef = document.getElementById('manual-referee-select');
             const courtSel = document.getElementById('manual-court');
 
-            const optionsHtml = teams.map(t => `<option value="${t.replace(/"/g, '&quot;')}">${t}</option>`).join('');
+            const busyTeams = getBusyTeamsForRound(currentRound);
+            const availableTeams = teams.filter(t => !busyTeams.has(t.toLowerCase()));
+
+            const optionsHtml = availableTeams.map(t => `<option value="${t.replace(/"/g, '&quot;')}">${t}</option>`).join('');
             if (datalist) datalist.innerHTML = optionsHtml;
-            if (selA) selA.innerHTML = `<option value="">-- Liste --</option>` + optionsHtml;
-            if (selB) selB.innerHTML = `<option value="">-- Liste --</option>` + optionsHtml;
+            if (selA) selA.innerHTML = `<option value="">-- Liste (${availableTeams.length}) --</option>` + optionsHtml;
+            if (selB) selB.innerHTML = `<option value="">-- Liste (${availableTeams.length}) --</option>` + optionsHtml;
             if (selRef) selRef.innerHTML = `<option value="">-- Auto --</option>` + optionsHtml;
 
             const occupiedCourts = getOccupiedCourtsForRound(currentRound);
@@ -1093,6 +1121,12 @@
             }
             if (teamA.toLowerCase() === teamB.toLowerCase()) {
                 alert("Une équipe ne peut pas jouer contre elle-même.");
+                return;
+            }
+
+            const busyTeams = getBusyTeamsForRound(currentRound);
+            if (busyTeams.has(teamA.toLowerCase()) || busyTeams.has(teamB.toLowerCase())) {
+                alert("Au moins une des deux équipes est déjà en jeu sur cette ronde.");
                 return;
             }
 
@@ -1362,7 +1396,7 @@
         
             const match = matches.find(m => m.id === matchId);
             if (!match) {
-                container.innerHTML = `<p class="text-center text-sm text-gray-400 py-8">Match introuvable.</p>`;
+                container.innerHTML = `<p class="text-center text-sm text-gray-400 py-8">Match introuvable ou annulé.</p>`;
                 return;
             }
         
@@ -1894,10 +1928,15 @@
             const cardBorder = isOptionalOffCourt ? 'border-indigo-200 bg-indigo-50/30' : 'border-gray-100 bg-white';
 
             return `
-                <div class="${cardBorder} p-4 rounded-2xl border shadow-sm flex flex-col justify-between">
-                    <div class="flex justify-between items-center mb-2">
+                <div class="${cardBorder} p-4 rounded-2xl border shadow-sm flex flex-col justify-between relative">
+                    <div class="flex justify-between items-center mb-2 gap-2">
                         <span class="text-xs font-bold uppercase tracking-wider ${badgeStyle}">${titleLabel}</span>
-                        ${match.played ? '<span class="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">Terminé</span>' : '<span class="text-xs bg-grass-50 text-grass-700 px-2 py-0.5 rounded-full font-medium animate-pulse">En cours</span>'}
+                        <div class="flex items-center gap-1.5">
+                            ${match.played ? '<span class="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">Terminé</span>' : '<span class="text-xs bg-grass-50 text-grass-700 px-2 py-0.5 rounded-full font-medium animate-pulse">En cours</span>'}
+                            <button type="button" onclick="cancelMatch('${match.id}')" title="Annuler et supprimer ce match" class="w-6 h-6 rounded-full bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 flex items-center justify-center transition">
+                                <i class="fa-solid fa-xmark text-xs"></i>
+                            </button>
+                        </div>
                     </div>
                     <div class="text-[11px] text-gray-500 italic mb-2"><i class="fa-solid fa-whistle text-grass-600 mr-1"></i> Arb : <strong>${refereeName}</strong>${match.manual ? ' <span class="not-italic bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded text-[10px]">Manuel</span>' : ''}</div>
                     <div class="py-1 text-sm font-semibold text-gray-800 flex justify-between items-center">
@@ -2423,6 +2462,7 @@
         window.closeCreateMatchModal = closeCreateMatchModal;
         window.syncManualInput = syncManualInput;
         window.submitManualMatch = submitManualMatch;
+        window.cancelMatch = cancelMatch;
         window.finishTournament = finishTournament;
         window.cancelFinishTournament = cancelFinishTournament;
         window.updateMatchScore = updateMatchScore;
