@@ -106,7 +106,7 @@
                             <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                         </button>
 
-                        <button onclick="openInNewTab('finale')" class="admin-only hidden bg-gradient-to-r from-yellow-400 via-amber-500 to-rose-500 hover:from-yellow-300 hover:to-rose-400 text-gray-950 font-extrabold text-xs px-3.5 py-1.5 rounded-xl transition-all shadow-lg flex items-center justify-center gap-2">
+                        <button onclick="finishTournament()" class="admin-only hidden bg-gradient-to-r from-yellow-400 via-amber-500 to-rose-500 hover:from-yellow-300 hover:to-rose-400 text-gray-950 font-extrabold text-xs px-3.5 py-1.5 rounded-xl transition-all shadow-lg flex items-center justify-center gap-2">
                             <i class="fa-solid fa-trophy"></i> 
                             <span>Fin du tournoi</span> 
                             <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
@@ -329,8 +329,8 @@
 
                     <div id="tournament-finished-banner" class="hidden mb-4 bg-amber-50 border border-amber-300 text-amber-900 rounded-xl px-4 py-3 text-xs font-bold flex items-center justify-between gap-3">
                         <span><i class="fa-solid fa-lock mr-1.5 text-amber-600"></i> Tournoi terminé : l'ajout de nouvelles rondes est bloqué.</span>
-                        <button onclick="openInNewTab('finale')" class="bg-amber-500 hover:bg-amber-600 text-white font-extrabold px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 whitespace-nowrap">
-                            <i class="fa-solid fa-trophy"></i> Voir le podium
+                        <button onclick="openInNewTab('tv')" class="bg-amber-500 hover:bg-amber-600 text-white font-extrabold px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 whitespace-nowrap">
+                            <i class="fa-solid fa-tv"></i> Voir Direct TV
                         </button>
                     </div>
 
@@ -446,35 +446,84 @@
     </div>
 
     <!-- ========================================== -->
-    <!-- ÉCRAN 3 : CAROUSEL TV DÉFILANT             -->
+    <!-- ÉCRAN 3 : DIRECT TV (CAROUSEL & CÉRÉMONIE) -->
     <!-- ========================================== -->
-    <div id="view-tv" class="hidden bg-gray-950 min-h-screen text-white flex flex-col justify-between p-6">
-        <div class="flex justify-between items-center bg-gray-900 text-white p-4 rounded-2xl shadow-lg border border-gray-800">  
+    <div id="view-tv" class="hidden relative bg-gray-950 min-h-screen text-white flex flex-col justify-between p-6 overflow-x-hidden">
+        <canvas id="fireworks-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-0 hidden"></canvas>
+
+        <div class="relative z-10 flex flex-wrap justify-between items-center gap-3 bg-gray-900/90 backdrop-blur-md text-white p-4 rounded-2xl shadow-lg border border-gray-800">  
             <div class="bg-black/60 border border-white/10 px-4 py-1.5 rounded-xl flex items-center gap-3">
                 <i class="fa-solid fa-stopwatch text-grass-400 animate-pulse text-lg"></i>
                 <span id="publicTimerDisplay" class="text-2xl font-black font-mono text-white tracking-wider">
                     15:00
                 </span>
             </div>
-            <div class="flex items-center gap-3">
+            <div class="flex flex-wrap items-center gap-2 sm:gap-3">
                 <span id="tv-round-label" class="bg-grass-600 text-white text-xs font-black px-4 py-1.5 rounded-full uppercase tracking-wider">RONDE -</span>
+                <button id="tv-replay-fireworks-btn" onclick="launchFireworksBurst()" class="hidden bg-amber-400 hover:bg-amber-300 text-gray-950 font-extrabold text-xs px-3 py-1.5 rounded-lg transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> Relancer les feux d'artifice
+                </button>
                 <button onclick="navigateToView('admin')" class="bg-white/10 hover:bg-white/20 text-xs font-bold px-3 py-1.5 rounded-lg border border-white/10">
                     <i class="fa-solid fa-xmark"></i> Quitter la TV
                 </button>
             </div>
         </div>
 
-        <div class="flex-1 flex items-center justify-center py-10">
-            <div id="tv-carousel-container" class="w-full max-w-5xl bg-gray-900 border border-gray-800 rounded-3xl p-8 sm:p-12 shadow-2xl relative overflow-hidden transition-all duration-500 transform scale-100">
+        <!-- Mode Carrousel (tournoi en cours) -->
+        <div id="tv-live-section" class="relative z-10 flex-1 flex flex-col justify-between">
+            <div class="flex-1 flex items-center justify-center py-10">
+                <div id="tv-carousel-container" class="w-full max-w-5xl bg-gray-900 border border-gray-800 rounded-3xl p-8 sm:p-12 shadow-2xl relative overflow-hidden transition-all duration-500 transform scale-100">
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row justify-between items-center gap-4 border-t border-gray-900 pt-4 text-xs text-gray-500">
+                <div class="flex items-center gap-2">
+                    <span class="inline-block w-2.5 h-2.5 rounded-full bg-grass-500 animate-ping"></span>
+                    <span id="tv-delay-label">Changement automatique toutes les 15 secondes</span>
+                </div>
+                <div id="tv-bullets" class="flex gap-1.5"></div>
             </div>
         </div>
 
-        <div class="flex flex-col sm:flex-row justify-between items-center gap-4 border-t border-gray-900 pt-4 text-xs text-gray-500">
-            <div class="flex items-center gap-2">
-                <span class="inline-block w-2.5 h-2.5 rounded-full bg-grass-500 animate-ping"></span>
-                <span id="tv-delay-label">Changement automatique toutes les 15 secondes</span>
+        <!-- Mode Cérémonie Fin du Tournoi (quand tournamentFinished === true) -->
+        <div id="tv-finale-section" class="hidden relative z-10 max-w-6xl w-full mx-auto py-8">
+            <div class="text-center mb-10">
+                <span class="inline-block bg-yellow-400/20 text-yellow-300 border border-yellow-400/40 text-xs font-extrabold uppercase tracking-[0.25em] px-4 py-1.5 rounded-full mb-4">
+                    Tournoi Volley 4x4 Casson • Résultats Finaux
+                </span>
+                <h1 class="text-4xl sm:text-6xl font-black tracking-tight bg-gradient-to-r from-yellow-200 via-amber-400 to-rose-300 bg-clip-text text-transparent">
+                    Fin du Tournoi !
+                </h1>
             </div>
-            <div id="tv-bullets" class="flex gap-1.5"></div>
+
+            <div id="finale-winner-banner" class="max-w-3xl mx-auto mb-12"></div>
+            <div id="finale-podium" class="grid grid-cols-1 md:grid-cols-3 gap-6 items-end max-w-4xl mx-auto mb-14"></div>
+
+            <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-3xl p-6 shadow-2xl">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-extrabold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-ranking-star text-yellow-400"></i> Classement Final Complet
+                    </h2>
+                    <span id="finale-team-count" class="text-xs font-bold text-indigo-200 bg-white/10 px-3 py-1 rounded-full">0 équipe</span>
+                </div>
+                <div class="overflow-x-auto rounded-2xl border border-white/10">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-white/10 text-indigo-100 text-[11px] uppercase font-bold tracking-wider">
+                                <th class="py-3 px-3 text-center w-12">Pos</th>
+                                <th class="py-3 px-3">Équipe</th>
+                                <th class="py-3 px-2 text-center">Pts</th>
+                                <th class="py-3 px-2 text-center">M.J.</th>
+                                <th class="py-3 px-2 text-center text-emerald-300">G</th>
+                                <th class="py-3 px-2 text-center text-rose-300">P</th>
+                                <th class="py-3 px-2 text-center text-amber-300">Diff</th>
+                                <th class="py-3 px-2 text-center text-sky-300">BH</th>
+                            </tr>
+                        </thead>
+                        <tbody id="finale-standings-body" class="divide-y divide-white/10 text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
         </div>
     </div>
     
@@ -521,67 +570,6 @@
             </div>
     
             <div id="single-match-container" class="space-y-6"></div>
-        </div>
-    </div>
-
-    <!-- ========================================== -->
-    <!-- ÉCRAN 6 : FIN DU TOURNOI & PODIUM FINAL    -->
-    <!-- ========================================== -->
-    <div id="view-finale" class="hidden relative min-h-screen bg-gradient-to-b from-slate-950 via-indigo-950 to-slate-950 text-white overflow-x-hidden pb-16">
-        <canvas id="fireworks-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
-
-        <div class="relative z-10 max-w-6xl mx-auto px-4 pt-6">
-            <div class="flex flex-wrap justify-between items-center gap-3 mb-8">
-                <button onclick="navigateToView('admin')" class="bg-white/10 hover:bg-white/20 text-white font-bold text-xs px-4 py-2 rounded-xl border border-white/20 backdrop-blur-sm transition flex items-center gap-2">
-                    <i class="fa-solid fa-arrow-left"></i> Retour à la gestion
-                </button>
-                <div class="flex items-center gap-2">
-                    <button onclick="launchFireworksBurst()" class="bg-amber-400 hover:bg-amber-300 text-gray-950 font-extrabold text-xs px-4 py-2 rounded-xl shadow-lg transition flex items-center gap-2">
-                        <i class="fa-solid fa-wand-magic-sparkles"></i> Relancer les feux d'artifice
-                    </button>
-                    <button onclick="exportStandingsPDF()" class="bg-rose-500/80 hover:bg-rose-500 text-white font-bold text-xs px-4 py-2 rounded-xl transition flex items-center gap-2">
-                        <i class="fa-solid fa-file-pdf"></i> PDF
-                    </button>
-                </div>
-            </div>
-
-            <div class="text-center mb-10">
-                <span class="inline-block bg-yellow-400/20 text-yellow-300 border border-yellow-400/40 text-xs font-extrabold uppercase tracking-[0.25em] px-4 py-1.5 rounded-full mb-4">
-                    Tournoi Volley 4x4 Casson • Résultats Finaux
-                </span>
-                <h1 class="text-4xl sm:text-6xl font-black tracking-tight bg-gradient-to-r from-yellow-200 via-amber-400 to-rose-300 bg-clip-text text-transparent">
-                    Fin du Tournoi !
-                </h1>
-            </div>
-
-            <div id="finale-winner-banner" class="max-w-3xl mx-auto mb-12"></div>
-            <div id="finale-podium" class="grid grid-cols-1 md:grid-cols-3 gap-6 items-end max-w-4xl mx-auto mb-14"></div>
-
-            <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-3xl p-6 shadow-2xl">
-                <div class="flex justify-between items-center mb-4">
-                    <h2 class="text-xl font-extrabold text-white flex items-center gap-2">
-                        <i class="fa-solid fa-ranking-star text-yellow-400"></i> Classement Final Complet
-                    </h2>
-                    <span id="finale-team-count" class="text-xs font-bold text-indigo-200 bg-white/10 px-3 py-1 rounded-full">0 équipe</span>
-                </div>
-                <div class="overflow-x-auto rounded-2xl border border-white/10">
-                    <table class="w-full text-left border-collapse">
-                        <thead>
-                            <tr class="bg-white/10 text-indigo-100 text-[11px] uppercase font-bold tracking-wider">
-                                <th class="py-3 px-3 text-center w-12">Pos</th>
-                                <th class="py-3 px-3">Équipe</th>
-                                <th class="py-3 px-2 text-center">Pts</th>
-                                <th class="py-3 px-2 text-center">M.J.</th>
-                                <th class="py-3 px-2 text-center text-emerald-300">G</th>
-                                <th class="py-3 px-2 text-center text-rose-300">P</th>
-                                <th class="py-3 px-2 text-center text-amber-300">Diff</th>
-                                <th class="py-3 px-2 text-center text-sky-300">BH</th>
-                            </tr>
-                        </thead>
-                        <tbody id="finale-standings-body" class="divide-y divide-white/10 text-sm"></tbody>
-                    </table>
-                </div>
-            </div>
         </div>
     </div>
 
@@ -659,6 +647,7 @@
         let fireworksSpawnInterval = null;
         let fireworksParticles = [];
         let fireworksRockets = [];
+        let fireworksResizeHandler = null;
 
         function sanitizeCarouselDelay(value) {
             const parsed = parseInt(value, 10);
@@ -716,12 +705,12 @@
             buildTvSlides();
             renderTvSlide();
             renderHistoryPage();
-            if (currentView === 'finale') {
-                renderFinalePage();
-            }
 
-            if (currentView === 'tv' && (tvInterval === null || lastAppliedTvDelay !== carouselDelay || prevDelay !== carouselDelay)) {
-                startTvCarousel();
+            if (currentView === 'tv') {
+                syncTvMode();
+                if (!tournamentFinished && (tvInterval === null || lastAppliedTvDelay !== carouselDelay || prevDelay !== carouselDelay)) {
+                    startTvCarousel();
+                }
             }
 
             const params = new URLSearchParams(window.location.search);
@@ -758,11 +747,11 @@
             buildTvSlides();
             renderTvSlide();
             renderHistoryPage();
-            if (currentView === 'finale') {
-                renderFinalePage();
-            }
             if (currentView === 'tv') {
-                startTvCarousel();
+                syncTvMode();
+                if (!tournamentFinished) {
+                    startTvCarousel();
+                }
             }
         }
 
@@ -779,13 +768,15 @@
         ];
 
         function openInNewTab(view) {
+            const targetView = view === 'finale' ? 'tv' : view;
             const cleanUrl = window.location.origin + window.location.pathname;
-            const targetUrl = `${cleanUrl}?view=${view}`;
+            const targetUrl = `${cleanUrl}?view=${targetView}`;
             window.open(targetUrl, '_blank', 'noopener,noreferrer');
         }
 
         function navigateToView(view, matchId = null) {
-            currentView = view;
+            const resolvedView = view === 'finale' ? 'tv' : view;
+            currentView = resolvedView;
             stopTvCarousel();
             stopFireworks();
         
@@ -795,44 +786,72 @@
             document.getElementById('view-tv').className = 'hidden';
             document.getElementById('view-history').className = 'hidden';
             document.getElementById('view-score-entry').className = 'hidden';
-            document.getElementById('view-finale').className = 'hidden';
         
             const cleanUrl = window.location.origin + window.location.pathname;
         
             try {
-                if (view === 'admin') {
+                if (resolvedView === 'admin') {
                     window.history.pushState({view: 'admin'}, '', cleanUrl);
-                } else if (view === 'score-entry' && matchId) {
+                } else if (resolvedView === 'score-entry' && matchId) {
                     window.history.pushState({view: 'score-entry', matchId}, '', `${cleanUrl}?view=score-entry&matchId=${matchId}`);
                 } else {
-                    window.history.pushState({view: view}, '', `${cleanUrl}?view=${view}`);
+                    window.history.pushState({view: resolvedView}, '', `${cleanUrl}?view=${resolvedView}`);
                 }
             } catch (e) {
                 console.warn("pushState non supporté en local");
             }
         
-            if (view === 'admin') {
+            if (resolvedView === 'admin') {
                 document.getElementById('view-admin').className = 'block';
                 updateUI();
-            } else if (view === 'matches') {
+            } else if (resolvedView === 'matches') {
                 document.getElementById('view-matches').className = 'block';
                 updateUI();
-            } else if (view === 'results') {
+            } else if (resolvedView === 'results') {
                 document.getElementById('view-public').className = 'block';
                 renderPublicUI();
-            } else if (view === 'tv') {
-                document.getElementById('view-tv').className = 'flex flex-col justify-between p-6 min-h-screen bg-gray-950 text-white';
-                startTvCarousel();
-            } else if (view === 'history') {
+            } else if (resolvedView === 'tv') {
+                document.getElementById('view-tv').className = 'relative bg-gradient-to-b from-slate-950 via-indigo-950 to-slate-950 min-h-screen text-white flex flex-col justify-between p-6 overflow-x-hidden';
+                syncTvMode();
+                if (!tournamentFinished) {
+                    startTvCarousel();
+                }
+            } else if (resolvedView === 'history') {
                 document.getElementById('view-history').className = 'block';
                 renderHistoryPage();
-            } else if (view === 'score-entry') {
+            } else if (resolvedView === 'score-entry') {
                 document.getElementById('view-score-entry').className = 'block';
                 renderSingleMatchView(matchId);
-            } else if (view === 'finale') {
-                document.getElementById('view-finale').className = 'block relative min-h-screen bg-gradient-to-b from-slate-950 via-indigo-950 to-slate-950 text-white overflow-x-hidden pb-16';
+            }
+        }
+
+        function syncTvMode() {
+            const liveSection = document.getElementById('tv-live-section');
+            const finaleSection = document.getElementById('tv-finale-section');
+            const fireworksCanvas = document.getElementById('fireworks-canvas');
+            const replayBtn = document.getElementById('tv-replay-fireworks-btn');
+            const roundLabel = document.getElementById('tv-round-label');
+
+            if (tournamentFinished) {
+                stopTvCarousel();
+                liveSection?.classList.add('hidden');
+                finaleSection?.classList.remove('hidden');
+                fireworksCanvas?.classList.remove('hidden');
+                replayBtn?.classList.remove('hidden');
+                if (roundLabel) roundLabel.innerText = 'TOURNOI TERMINÉ';
                 renderFinalePage();
-                startFireworks();
+                if (!fireworksRafId) {
+                    startFireworks();
+                }
+            } else {
+                stopFireworks();
+                liveSection?.classList.remove('hidden');
+                finaleSection?.classList.add('hidden');
+                fireworksCanvas?.classList.add('hidden');
+                replayBtn?.classList.add('hidden');
+                if (roundLabel) roundLabel.innerText = `Ronde ${currentRound || 1}`;
+                buildTvSlides();
+                renderTvSlide();
             }
         }
 
@@ -845,7 +864,7 @@
                 tournamentFinished = true;
                 saveState();
                 updateUI();
-                openInNewTab('finale');
+                openInNewTab('tv');
             }
         }
 
@@ -999,6 +1018,7 @@
             stopFireworks();
             const canvas = document.getElementById('fireworks-canvas');
             if (!canvas) return;
+            canvas.classList.remove('hidden');
             const ctx = canvas.getContext('2d');
 
             const resize = () => {
@@ -1006,7 +1026,8 @@
                 canvas.height = window.innerHeight;
             };
             resize();
-            window.addEventListener('resize', resize);
+            fireworksResizeHandler = resize;
+            window.addEventListener('resize', fireworksResizeHandler);
 
             launchFireworksBurst();
             fireworksSpawnInterval = setInterval(() => {
@@ -1062,6 +1083,16 @@
             if (fireworksSpawnInterval) {
                 clearInterval(fireworksSpawnInterval);
                 fireworksSpawnInterval = null;
+            }
+            if (fireworksResizeHandler) {
+                window.removeEventListener('resize', fireworksResizeHandler);
+                fireworksResizeHandler = null;
+            }
+            const canvas = document.getElementById('fireworks-canvas');
+            if (canvas) {
+                const ctx = canvas.getContext('2d');
+                ctx?.clearRect(0, 0, canvas.width, canvas.height);
+                canvas.classList.add('hidden');
             }
             fireworksParticles = [];
             fireworksRockets = [];
@@ -1252,7 +1283,7 @@
             const input = document.getElementById('carousel-delay-input');
             if (input) input.value = carouselDelay;
             saveState();
-            if (currentView === 'tv' || tvInterval) {
+            if (!tournamentFinished && (currentView === 'tv' || tvInterval)) {
                 startTvCarousel();
             }
         }
@@ -1715,6 +1746,10 @@
         
         function startTvCarousel() {
             stopTvCarousel();
+            if (tournamentFinished) {
+                syncTvMode();
+                return;
+            }
             const delaySec = sanitizeCarouselDelay(carouselDelay);
             carouselDelay = delaySec;
             lastAppliedTvDelay = delaySec;
@@ -1745,7 +1780,7 @@
             tvSlides = [];
             const activeRound = currentRound || 1;
             const roundLabel = document.getElementById('tv-round-label');
-            if (roundLabel) roundLabel.innerText = `Ronde ${activeRound}`;
+            if (roundLabel) roundLabel.innerText = tournamentFinished ? 'TOURNOI TERMINÉ' : `Ronde ${activeRound}`;
         
             const currentRoundMatches = (matches || []).filter(m => Number(m.round) === Number(activeRound));
             if (currentRoundMatches.length === 0) {
@@ -1780,7 +1815,7 @@
             const bulletsContainer = document.getElementById('tv-bullets');
             if (!container) return;
             const roundLabel = document.getElementById('tv-round-label');
-            if (roundLabel) roundLabel.innerText = `Ronde ${currentRound || 1}`;
+            if (roundLabel) roundLabel.innerText = tournamentFinished ? 'TOURNOI TERMINÉ' : `Ronde ${currentRound || 1}`;
             const labelEl = document.getElementById('tv-delay-label');
             if (labelEl) labelEl.innerText = `Changement automatique toutes les ${sanitizeCarouselDelay(carouselDelay)} secondes`;
         
