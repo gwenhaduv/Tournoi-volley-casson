@@ -25,6 +25,20 @@
         .fade-slide {
             transition: opacity 0.5s ease-in-out, transform 0.5s ease-in-out;
         }
+        @keyframes trophy-float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-10px) rotate(2deg); }
+        }
+        .animate-trophy {
+            animation: trophy-float 3s ease-in-out infinite;
+        }
+        @keyframes champion-glow {
+            0%, 100% { box-shadow: 0 0 25px rgba(250, 204, 21, 0.35), 0 0 60px rgba(234, 179, 8, 0.15); }
+            50% { box-shadow: 0 0 40px rgba(250, 204, 21, 0.65), 0 0 90px rgba(234, 179, 8, 0.35); }
+        }
+        .champion-card {
+            animation: champion-glow 2.5s ease-in-out infinite;
+        }
     </style>
     <script>
         tailwind.config = {
@@ -89,6 +103,12 @@
                         <button onclick="openInNewTab('history')" class="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-3 py-1.5 rounded-xl transition-all shadow-md flex items-center justify-center gap-2">
                             <i class="fa-solid fa-history"></i> 
                             <span>Historique</span> 
+                            <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                        </button>
+
+                        <button onclick="openInNewTab('finale')" class="admin-only hidden bg-gradient-to-r from-yellow-400 via-amber-500 to-rose-500 hover:from-yellow-300 hover:to-rose-400 text-gray-950 font-extrabold text-xs px-3.5 py-1.5 rounded-xl transition-all shadow-lg flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-trophy"></i> 
+                            <span>Fin du tournoi</span> 
                             <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                         </button>
                     </div>
@@ -489,6 +509,71 @@
         </div>
     </div>
 
+    <!-- ========================================== -->
+    <!-- ÉCRAN 6 : FIN DU TOURNOI & PODIUM FINAL    -->
+    <!-- ========================================== -->
+    <div id="view-finale" class="hidden relative min-h-screen bg-gradient-to-b from-slate-950 via-indigo-950 to-slate-950 text-white overflow-x-hidden pb-16">
+        <canvas id="fireworks-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
+
+        <div class="relative z-10 max-w-6xl mx-auto px-4 pt-6">
+            <div class="flex flex-wrap justify-between items-center gap-3 mb-8">
+                <button onclick="navigateToView('admin')" class="bg-white/10 hover:bg-white/20 text-white font-bold text-xs px-4 py-2 rounded-xl border border-white/20 backdrop-blur-sm transition flex items-center gap-2">
+                    <i class="fa-solid fa-arrow-left"></i> Retour à la gestion
+                </button>
+                <div class="flex items-center gap-2">
+                    <button onclick="launchFireworksBurst()" class="bg-amber-400 hover:bg-amber-300 text-gray-950 font-extrabold text-xs px-4 py-2 rounded-xl shadow-lg transition flex items-center gap-2">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> Relancer les feux d'artifice
+                    </button>
+                    <button onclick="exportStandingsPDF()" class="bg-rose-500/80 hover:bg-rose-500 text-white font-bold text-xs px-4 py-2 rounded-xl transition flex items-center gap-2">
+                        <i class="fa-solid fa-file-pdf"></i> PDF
+                    </button>
+                </div>
+            </div>
+
+            <div class="text-center mb-10">
+                <span class="inline-block bg-yellow-400/20 text-yellow-300 border border-yellow-400/40 text-xs font-extrabold uppercase tracking-[0.25em] px-4 py-1.5 rounded-full mb-4">
+                    Tournoi Volley 4x4 Casson • Résultats Finaux
+                </span>
+                <h1 class="text-4xl sm:text-6xl font-black tracking-tight bg-gradient-to-r from-yellow-200 via-amber-400 to-rose-300 bg-clip-text text-transparent">
+                    Fin du Tournoi !
+                </h1>
+            </div>
+
+            <!-- Équipe Gagnante (Hero) -->
+            <div id="finale-winner-banner" class="max-w-3xl mx-auto mb-12"></div>
+
+            <!-- Podium Top 3 -->
+            <div id="finale-podium" class="grid grid-cols-1 md:grid-cols-3 gap-6 items-end max-w-4xl mx-auto mb-14"></div>
+
+            <!-- Classement Final Complet -->
+            <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-3xl p-6 shadow-2xl">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-extrabold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-ranking-star text-yellow-400"></i> Classement Final Complet
+                    </h2>
+                    <span id="finale-team-count" class="text-xs font-bold text-indigo-200 bg-white/10 px-3 py-1 rounded-full">0 équipe</span>
+                </div>
+                <div class="overflow-x-auto rounded-2xl border border-white/10">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-white/10 text-indigo-100 text-[11px] uppercase font-bold tracking-wider">
+                                <th class="py-3 px-3 text-center w-12">Pos</th>
+                                <th class="py-3 px-3">Équipe</th>
+                                <th class="py-3 px-2 text-center">Pts</th>
+                                <th class="py-3 px-2 text-center">M.J.</th>
+                                <th class="py-3 px-2 text-center text-emerald-300">G</th>
+                                <th class="py-3 px-2 text-center text-rose-300">P</th>
+                                <th class="py-3 px-2 text-center text-amber-300">Diff</th>
+                                <th class="py-3 px-2 text-center text-sky-300">BH</th>
+                            </tr>
+                        </thead>
+                        <tbody id="finale-standings-body" class="divide-y divide-white/10 text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Modale Mot de Passe Admin -->
     <div id="admin-auth-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4" onclick="closeAdminModal()">
         <div class="bg-white p-6 rounded-2xl shadow-xl flex flex-col items-center max-w-xs w-full text-center relative" onclick="event.stopPropagation()">
@@ -558,6 +643,12 @@
             endTime: null
         };
 
+        // Feux d'artifice state
+        let fireworksRafId = null;
+        let fireworksSpawnInterval = null;
+        let fireworksParticles = [];
+        let fireworksRockets = [];
+
         function sanitizeCarouselDelay(value) {
             const parsed = parseInt(value, 10);
             if (isNaN(parsed)) return 15;
@@ -613,6 +704,9 @@
             buildTvSlides();
             renderTvSlide();
             renderHistoryPage();
+            if (currentView === 'finale') {
+                renderFinalePage();
+            }
 
             if (currentView === 'tv' && (tvInterval === null || lastAppliedTvDelay !== carouselDelay || prevDelay !== carouselDelay)) {
                 startTvCarousel();
@@ -652,6 +746,9 @@
             buildTvSlides();
             renderTvSlide();
             renderHistoryPage();
+            if (currentView === 'finale') {
+                renderFinalePage();
+            }
             if (currentView === 'tv') {
                 startTvCarousel();
             }
@@ -678,6 +775,7 @@
         function navigateToView(view, matchId = null) {
             currentView = view;
             stopTvCarousel();
+            stopFireworks();
         
             document.getElementById('view-admin').className = 'hidden';
             document.getElementById('view-matches').className = 'hidden';
@@ -685,6 +783,7 @@
             document.getElementById('view-tv').className = 'hidden';
             document.getElementById('view-history').className = 'hidden';
             document.getElementById('view-score-entry').className = 'hidden';
+            document.getElementById('view-finale').className = 'hidden';
         
             const cleanUrl = window.location.origin + window.location.pathname;
         
@@ -718,7 +817,220 @@
             } else if (view === 'score-entry') {
                 document.getElementById('view-score-entry').className = 'block';
                 renderSingleMatchView(matchId);
+            } else if (view === 'finale') {
+                document.getElementById('view-finale').className = 'block relative min-h-screen bg-gradient-to-b from-slate-950 via-indigo-950 to-slate-950 text-white overflow-x-hidden pb-16';
+                renderFinalePage();
+                startFireworks();
             }
+        }
+
+        function renderFinalePage() {
+            const standings = computeStandings();
+            const winnerBanner = document.getElementById('finale-winner-banner');
+            const podiumContainer = document.getElementById('finale-podium');
+            const body = document.getElementById('finale-standings-body');
+            const countBadge = document.getElementById('finale-team-count');
+
+            if (countBadge) {
+                countBadge.innerText = `${standings.length} équipe${standings.length > 1 ? 's' : ''}`;
+            }
+
+            if (standings.length === 0) {
+                if (winnerBanner) {
+                    winnerBanner.innerHTML = `<div class="bg-white/10 border border-white/15 rounded-3xl p-8 text-center text-indigo-100">Aucun classement disponible pour le moment.</div>`;
+                }
+                if (podiumContainer) podiumContainer.innerHTML = '';
+                if (body) body.innerHTML = `<tr><td colspan="8" class="text-center py-8 text-indigo-200/70">Aucune donnée disponible</td></tr>`;
+                return;
+            }
+
+            const first = standings[0];
+            const second = standings[1];
+            const third = standings[2];
+
+            if (winnerBanner && first) {
+                winnerBanner.innerHTML = `
+                    <div class="champion-card bg-gradient-to-br from-yellow-400/20 via-amber-500/20 to-orange-500/20 border-2 border-yellow-400 rounded-3xl p-8 text-center backdrop-blur-md">
+                        <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-yellow-400 text-gray-950 text-4xl shadow-xl mb-4 animate-trophy">
+                            <i class="fa-solid fa-trophy"></i>
+                        </div>
+                        <p class="text-yellow-300 text-xs font-extrabold uppercase tracking-[0.2em] mb-1">
+                            <i class="fa-solid fa-crown mr-1"></i> Champions du Tournoi
+                        </p>
+                        <h2 class="text-3xl sm:text-5xl font-black text-white tracking-tight mb-4">${first.name}</h2>
+                        <div class="flex flex-wrap justify-center gap-3 text-xs sm:text-sm font-bold">
+                            <span class="bg-yellow-400 text-gray-950 px-4 py-1.5 rounded-full">${first.pts} pts</span>
+                            <span class="bg-white/15 text-emerald-300 px-4 py-1.5 rounded-full">${first.won} victoire${first.won > 1 ? 's' : ''}</span>
+                            <span class="bg-white/15 text-amber-200 px-4 py-1.5 rounded-full">Diff : ${first.diff > 0 ? '+' : ''}${first.diff}</span>
+                            <span class="bg-white/15 text-sky-200 px-4 py-1.5 rounded-full">BH : ${first.buchholz}</span>
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (podiumContainer) {
+                const slot2 = second ? `
+                    <div class="order-2 md:order-1 bg-slate-200/10 border border-slate-300/40 rounded-3xl p-6 text-center backdrop-blur-md">
+                        <div class="text-3xl text-slate-200 mb-2"><i class="fa-solid fa-medal"></i></div>
+                        <span class="text-xs font-extrabold uppercase tracking-widest text-slate-300">2e place</span>
+                        <h3 class="text-xl font-black text-white mt-1 truncate">${second.name}</h3>
+                        <p class="text-sm font-bold text-slate-200 mt-2">${second.pts} pts • ${second.won} G</p>
+                    </div>
+                ` : '<div class="hidden md:block order-1"></div>';
+
+                const slot1 = first ? `
+                    <div class="order-1 md:order-2 bg-yellow-400/20 border-2 border-yellow-400/80 rounded-3xl p-7 text-center backdrop-blur-md md:-translate-y-4 shadow-2xl">
+                        <div class="text-4xl text-yellow-300 mb-2"><i class="fa-solid fa-crown"></i></div>
+                        <span class="text-xs font-extrabold uppercase tracking-widest text-yellow-300">1re place</span>
+                        <h3 class="text-2xl font-black text-white mt-1 truncate">${first.name}</h3>
+                        <p class="text-sm font-bold text-yellow-200 mt-2">${first.pts} pts • ${first.won} G</p>
+                    </div>
+                ` : '';
+
+                const slot3 = third ? `
+                    <div class="order-3 bg-amber-700/20 border border-amber-500/40 rounded-3xl p-6 text-center backdrop-blur-md">
+                        <div class="text-3xl text-amber-400 mb-2"><i class="fa-solid fa-award"></i></div>
+                        <span class="text-xs font-extrabold uppercase tracking-widest text-amber-300">3e place</span>
+                        <h3 class="text-xl font-black text-white mt-1 truncate">${third.name}</h3>
+                        <p class="text-sm font-bold text-amber-200 mt-2">${third.pts} pts • ${third.won} G</p>
+                    </div>
+                ` : '<div class="hidden md:block order-3"></div>';
+
+                podiumContainer.innerHTML = slot2 + slot1 + slot3;
+            }
+
+            if (body) {
+                body.innerHTML = standings.map((row, index) => {
+                    const rankBadge = index === 0
+                        ? '<span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-yellow-400 text-gray-950 font-black">1</span>'
+                        : index === 1
+                        ? '<span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-slate-300 text-gray-950 font-black">2</span>'
+                        : index === 2
+                        ? '<span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-amber-500 text-gray-950 font-black">3</span>'
+                        : `<span class="text-indigo-200 font-bold">${index + 1}</span>`;
+                    const rowBg = index === 0 ? 'bg-yellow-400/15 font-bold' : 'hover:bg-white/5';
+                    return `
+                        <tr class="${rowBg} transition-colors">
+                            <td class="py-3 px-3 text-center">${rankBadge}</td>
+                            <td class="py-3 px-3 text-white font-semibold">${row.name}</td>
+                            <td class="py-3 px-2 text-center font-black text-yellow-300">${row.pts}</td>
+                            <td class="py-3 px-2 text-center text-indigo-100">${row.played}</td>
+                            <td class="py-3 px-2 text-center text-emerald-300 font-bold">${row.won}</td>
+                            <td class="py-3 px-2 text-center text-rose-300 font-semibold">${row.lost}</td>
+                            <td class="py-3 px-2 text-center text-amber-200 font-semibold">${row.diff > 0 ? '+' : ''}${row.diff}</td>
+                            <td class="py-3 px-2 text-center text-sky-300 font-bold">${row.buchholz}</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+        }
+
+        function spawnRocket(canvas) {
+            const colors = ['#facc15', '#fb7185', '#34d399', '#38bdf8', '#c084fc', '#fb923c', '#ffffff'];
+            fireworksRockets.push({
+                x: Math.random() * canvas.width * 0.8 + canvas.width * 0.1,
+                y: canvas.height,
+                targetY: Math.random() * (canvas.height * 0.45) + canvas.height * 0.1,
+                speed: 7 + Math.random() * 4,
+                color: colors[Math.floor(Math.random() * colors.length)]
+            });
+        }
+
+        function explodeRocket(x, y, color) {
+            const count = 42 + Math.floor(Math.random() * 24);
+            for (let i = 0; i < count; i++) {
+                const angle = (Math.PI * 2 * i) / count + Math.random() * 0.2;
+                const speed = 1.5 + Math.random() * 5.2;
+                fireworksParticles.push({
+                    x, y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    alpha: 1,
+                    decay: 0.012 + Math.random() * 0.015,
+                    color,
+                    size: 2 + Math.random() * 2.5
+                });
+            }
+        }
+
+        function launchFireworksBurst() {
+            const canvas = document.getElementById('fireworks-canvas');
+            if (!canvas) return;
+            for (let i = 0; i < 5; i++) {
+                setTimeout(() => spawnRocket(canvas), i * 180);
+            }
+        }
+
+        function startFireworks() {
+            stopFireworks();
+            const canvas = document.getElementById('fireworks-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+
+            const resize = () => {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            };
+            resize();
+            window.addEventListener('resize', resize);
+
+            launchFireworksBurst();
+            fireworksSpawnInterval = setInterval(() => {
+                if (fireworksRockets.length < 4) spawnRocket(canvas);
+            }, 900);
+
+            const animate = () => {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                for (let i = fireworksRockets.length - 1; i >= 0; i--) {
+                    const r = fireworksRockets[i];
+                    r.y -= r.speed;
+                    ctx.beginPath();
+                    ctx.arc(r.x, r.y, 3, 0, Math.PI * 2);
+                    ctx.fillStyle = r.color;
+                    ctx.fill();
+                    if (r.y <= r.targetY) {
+                        explodeRocket(r.x, r.y, r.color);
+                        fireworksRockets.splice(i, 1);
+                    }
+                }
+
+                for (let i = fireworksParticles.length - 1; i >= 0; i--) {
+                    const p = fireworksParticles[i];
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.045;
+                    p.vx *= 0.985;
+                    p.alpha -= p.decay;
+                    if (p.alpha <= 0) {
+                        fireworksParticles.splice(i, 1);
+                        continue;
+                    }
+                    ctx.save();
+                    ctx.globalAlpha = p.alpha;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fillStyle = p.color;
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                fireworksRafId = requestAnimationFrame(animate);
+            };
+            fireworksRafId = requestAnimationFrame(animate);
+        }
+
+        function stopFireworks() {
+            if (fireworksRafId) {
+                cancelAnimationFrame(fireworksRafId);
+                fireworksRafId = null;
+            }
+            if (fireworksSpawnInterval) {
+                clearInterval(fireworksSpawnInterval);
+                fireworksSpawnInterval = null;
+            }
+            fireworksParticles = [];
+            fireworksRockets = [];
         }
 
         function renderSingleMatchView(matchId) {
@@ -1630,6 +1942,7 @@
         window.renderHistoryPage = renderHistoryPage;
         window.exportStandingsPDF = exportStandingsPDF;
         window.exportStandingsExcel = exportStandingsExcel;
+        window.launchFireworksBurst = launchFireworksBurst;
 
         window.addEventListener('DOMContentLoaded', () => {
             loadTimerState();
