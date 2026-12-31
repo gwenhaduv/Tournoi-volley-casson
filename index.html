@@ -988,53 +988,13 @@
                 alert("Le tournoi n'a pas encore été lancé.");
                 return;
             }
-            if (!validerEtVerrouillerRondeCourante("terminer le tournoi")) {
-                return;
-            }
-            if (confirm("🏁 Confirmer la fin du tournoi ? Les scores de la ronde en cours seront validés et aucune nouvelle ronde ne pourra être ajoutée.")) {
+            if (confirm("🏁 Confirmer la fin du tournoi ? Aucune nouvelle ronde ne pourra être ajoutée.")) {
                 tournamentFinished = true;
                 saveState();
                 updateUI();
                 openInNewTab('tv');
             }
         }
-
-        function validerEtVerrouillerRondeCourante(contexteLabel = "terminer le tournoi") {
-            const currentRoundMatches = matches.filter(m => parseInt(m.round, 10) === parseInt(currentRound, 10));
-            if (currentRoundMatches.length === 0) {
-                alert(`Aucun match trouvé pour la Ronde ${currentRound}.`);
-                return false;
-            }
-        
-            const matchInvalide = currentRoundMatches.find(m => {
-                if (m.isBye || !m.court || m.court <= 0) return false;
-                const scoreAValid = m.scoreA !== null && m.scoreA !== undefined && m.scoreA !== "" && !isNaN(parseInt(m.scoreA, 10));
-                const scoreBValid = m.scoreB !== null && m.scoreB !== undefined && m.scoreB !== "" && !isNaN(parseInt(m.scoreB, 10));
-                if (!scoreAValid || !scoreBValid) return true;
-                return parseInt(m.scoreA, 10) === parseInt(m.scoreB, 10);
-            });
-        
-            if (matchInvalide) {
-                if (parseInt(matchInvalide.scoreA, 10) === parseInt(matchInvalide.scoreB, 10)) {
-                    alert(`Impossible de ${contexteLabel} !\n\nLe match du Terrain ${matchInvalide.court} (${matchInvalide.teamA} vs ${matchInvalide.teamB}) se termine par une égalité. Une équipe doit l'emporter.`);
-                } else {
-                    alert(`Impossible de ${contexteLabel} !\n\nLe match du Terrain ${matchInvalide.court} (${matchInvalide.teamA} vs ${matchInvalide.teamB}) n'a pas encore ses deux scores.`);
-                }
-                return false;
-            }
-        
-            currentRoundMatches.forEach(m => {
-                if (!m.isBye && m.court > 0) {
-                    m.scoreA = parseInt(m.scoreA, 10);
-                    m.scoreB = parseInt(m.scoreB, 10);
-                    m.played = true;
-                }
-            });
-        
-            return true;
-        }
-
-
 
         function cancelFinishTournament() {
             if (!tournamentFinished) return;
@@ -1665,17 +1625,20 @@
             verifierEtPasserALaRondeSuivante();
         }
         
-        function validerEtVerrouillerRondeCourante(contexteLabel = "terminer le tournoi") {
+        function verifierEtPasserALaRondeSuivante() {
+            if (tournamentFinished) {
+                alert("Le tournoi est terminé. Cliquez sur « Annuler fin » en bas de la page pour ajouter une ronde.");
+                return;
+            }
+
             const currentRoundMatches = matches.filter(m => parseInt(m.round, 10) === parseInt(currentRound, 10));
             if (currentRoundMatches.length === 0) {
                 alert(`Aucun match trouvé pour la Ronde ${currentRound}.`);
-                return false;
+                return;
             }
         
-            const estMatchAValider = (m) => !m.isBye && ((m.court && m.court > 0) || Boolean(m.manual));
-        
             const matchInvalide = currentRoundMatches.find(m => {
-                if (!estMatchAValider(m)) return false;
+                if (m.isBye || !m.court || m.court <= 0) return false; 
                 const scoreAValid = m.scoreA !== null && m.scoreA !== undefined && m.scoreA !== "" && !isNaN(parseInt(m.scoreA, 10));
                 const scoreBValid = m.scoreB !== null && m.scoreB !== undefined && m.scoreB !== "" && !isNaN(parseInt(m.scoreB, 10));
                 if (!scoreAValid || !scoreBValid) return true;
@@ -1683,29 +1646,29 @@
             });
         
             if (matchInvalide) {
-                const matchLocation = matchInvalide.court > 0
-                    ? `du Terrain ${matchInvalide.court}`
-                    : `hors terrain (optionnel)`;
-        
                 if (parseInt(matchInvalide.scoreA, 10) === parseInt(matchInvalide.scoreB, 10)) {
-                    alert(`Impossible de ${contexteLabel} !\n\nLe match ${matchLocation} (${matchInvalide.teamA} vs ${matchInvalide.teamB}) se termine par une égalité. Une équipe doit l'emporter.`);
+                    alert(`Impossible de passer à la ronde suivante !\n\nLe match du Terrain ${matchInvalide.court} (${matchInvalide.teamA} vs ${matchInvalide.teamB}) se termine par une égalité. Une équipe doit l'emporter.`);
                 } else {
-                    alert(`Impossible de ${contexteLabel} !\n\nLe match ${matchLocation} (${matchInvalide.teamA} vs ${matchInvalide.teamB}) n'a pas encore ses deux scores.`);
+                    alert(`Impossible de passer à la ronde suivante !\n\nLe match du Terrain ${matchInvalide.court} (${matchInvalide.teamA} vs ${matchInvalide.teamB}) n'a pas encore ses deux scores.`);
                 }
-                return false;
+                return;
             }
         
             currentRoundMatches.forEach(m => {
-                if (estMatchAValider(m)) {
+                if (!m.isBye && m.court > 0) {
                     m.scoreA = parseInt(m.scoreA, 10);
                     m.scoreB = parseInt(m.scoreB, 10);
                     m.played = true;
                 }
             });
         
-            return true;
+            currentRound = parseInt(currentRound, 10) + 1;
+            const forceFinal = Boolean(targetRounds && currentRound >= targetRounds);
+            if (forceFinal) isFinalRound = true;
+            saveState();
+            generateRound(false, forceFinal);
         }
-        
+
         function generateRound(preserveExistingRoundMatches = false, forceBalancedFinal = false) {
             const matchCounts = {};
             const byeCounts = {};
