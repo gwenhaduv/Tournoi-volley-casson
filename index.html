@@ -132,14 +132,21 @@
                             <h2 class="text-xl font-bold text-gray-900 flex items-center gap-2">
                                 <i class="fa-solid fa-users text-grass-600"></i> Enregistrement des Équipes & Configuration
                             </h2>
-                            <p class="text-xs text-gray-500">Ajoutez vos équipes. En cas de blocage, utilisez le bouton Réinitialiser.</p>
+                            <p class="text-xs text-gray-500">Ajoutez vos équipes. Utilisez « Modifier » pour ajuster la configuration en cours de tournoi.</p>
                         </div>
                         <div class="flex flex-wrap items-center gap-2 self-stretch sm:self-auto">
                             <span id="team-count-badge" class="bg-gray-100 text-gray-800 text-xs font-bold px-3 py-1.5 rounded-full whitespace-nowrap">0 Équipe(s)</span>
+                            <button id="edit-tournament-btn" onclick="toggleEditTournamentConfig()" class="hidden bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-xs px-3.5 py-2 rounded-xl transition-all flex items-center gap-1.5 border border-amber-300">
+                                <i class="fa-solid fa-pen"></i> <span id="edit-tournament-label">Modifier</span>
+                            </button>
                             <button onclick="globalReset()" class="admin-only hidden bg-red-600 hover:bg-red-700 text-white font-bold text-xs px-4 py-2 rounded-xl transition-all flex items-center gap-1.5 shadow-md">
                                 <i class="fa-solid fa-trash-can"></i> Réinitialiser
                             </button>
                         </div>
+                    </div>
+
+                    <div id="edit-config-banner" class="hidden mb-4 bg-amber-50 border border-amber-300 text-amber-900 rounded-xl px-4 py-3 text-xs font-semibold flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <span><i class="fa-solid fa-sliders mr-1.5 text-amber-600"></i> Mode modification actif : ajustez le nombre de terrains, les rondes cibles ou les équipes, puis cliquez sur <strong>Enregistrer & Recalculer</strong>.</span>
                     </div>
 
                     <div class="mb-6 border-b border-gray-200">
@@ -204,10 +211,15 @@
                         <p class="text-xs text-gray-400 w-full text-center py-4">Aucune équipe enregistrée pour le moment.</p>
                     </div>
                     
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4 pt-2 border-t border-gray-100">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4 pt-2 border-t border-gray-100">
                         <div>
                             <label for="courts-count-input" class="block text-xs font-semibold text-gray-500 uppercase mb-1">Nombre de terrains :</label>
                             <input id="courts-count-input" type="number" min="1" max="20" value="1" onchange="changeCourtsCount(this.value)" 
+                                   class="w-full px-3 py-1.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-grass-500 bg-white shadow-sm font-semibold"/>
+                        </div>
+                        <div>
+                            <label for="target-rounds-input" class="block text-xs font-semibold text-gray-500 uppercase mb-1" title="Optionnel : limite de rondes pour équilibrer les matchs">Nombre de rondes (opt.) :</label>
+                            <input id="target-rounds-input" type="number" min="1" max="50" placeholder="Auto" onchange="changeTargetRounds(this.value)" 
                                    class="w-full px-3 py-1.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-grass-500 bg-white shadow-sm font-semibold"/>
                         </div>
                         <div class="admin-only hidden">
@@ -218,6 +230,9 @@
                     </div>
 
                     <div class="flex flex-col sm:flex-row justify-end gap-3">
+                        <button id="save-edit-btn" onclick="saveTournamentEdits()" class="hidden bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm px-5 py-2.5 rounded-xl transition-all w-full sm:w-auto shadow-md flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-floppy-disk"></i> Enregistrer & Recalculer
+                        </button>
                         <button id="launch-btn" onclick="startTournament()" disabled class="bg-gray-200 text-gray-400 font-bold text-sm px-6 py-2.5 rounded-xl cursor-not-allowed transition-all w-full sm:w-auto">
                             <i class="fa-solid fa-circle-check mr-2"></i> Lancer le Tournoi
                         </button>
@@ -314,10 +329,16 @@
                             <h2 class="text-xl font-bold text-gray-900 flex items-center gap-2">
                                 <i class="fa-solid fa-circle-play text-grass-600"></i> Terrains & Résultats
                             </h2>
-                            <p class="text-xs text-gray-500">Saisissez les scores. Les équipes au repos arbitrent en priorité.</p>
+                            <p class="text-xs text-gray-500">Saisissez les scores. Calcul équilibré pour harmoniser le nombre de matchs par équipe.</p>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
                             <span id="current-round-label" class="bg-grass-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm">Ronde -</span>
+                            <button onclick="openCreateMatchModal()" id="create-match-btn" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 shadow-sm">
+                                <i class="fa-solid fa-plus-circle"></i> Créer match
+                            </button>
+                            <button onclick="toggleFinalRoundMode()" id="final-round-btn" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 shadow-sm">
+                                <i class="fa-solid fa-flag-checkered"></i> <span id="final-round-label">Dernière ronde</span>
+                            </button>
                             <button onclick="nextRound()" id="next-round-btn" disabled class="bg-gray-100 text-gray-400 font-semibold text-xs px-3 py-1.5 rounded-lg transition-all cursor-not-allowed">
                                 Ronde Suivante <i class="fa-solid fa-arrow-right ml-1"></i>
                             </button>
@@ -325,6 +346,10 @@
                                 <i class="fa-solid fa-trophy"></i> Fin de tournoi
                             </button>
                         </div>
+                    </div>
+
+                    <div id="final-round-banner" class="hidden mb-4 bg-indigo-50 border border-indigo-300 text-indigo-900 rounded-xl px-4 py-3 text-xs font-bold flex items-center justify-between gap-3">
+                        <span><i class="fa-solid fa-flag-checkered mr-1.5 text-indigo-600"></i> Mode « Dernière ronde » actif : les matchs ont été équilibrés pour harmoniser le nombre de matchs joués (terrains partiellement remplis si nécessaire).</span>
                     </div>
 
                     <div id="tournament-finished-banner" class="hidden mb-4 bg-amber-50 border border-amber-300 text-amber-900 rounded-xl px-4 py-3 text-xs font-bold flex items-center justify-between gap-3">
@@ -469,7 +494,6 @@
             </div>
         </div>
 
-        <!-- Mode Carrousel (tournoi en cours) -->
         <div id="tv-live-section" class="relative z-10 flex-1 flex flex-col justify-between">
             <div class="flex-1 flex items-center justify-center py-10">
                 <div id="tv-carousel-container" class="w-full max-w-5xl bg-gray-900 border border-gray-800 rounded-3xl p-8 sm:p-12 shadow-2xl relative overflow-hidden transition-all duration-500 transform scale-100">
@@ -485,7 +509,6 @@
             </div>
         </div>
 
-        <!-- Mode Cérémonie Fin du Tournoi (quand tournamentFinished === true) -->
         <div id="tv-finale-section" class="hidden relative z-10 max-w-6xl w-full mx-auto py-8">
             <div class="text-center mb-10">
                 <span class="inline-block bg-yellow-400/20 text-yellow-300 border border-yellow-400/40 text-xs font-extrabold uppercase tracking-[0.25em] px-4 py-1.5 rounded-full mb-4">
@@ -573,6 +596,63 @@
         </div>
     </div>
 
+    <!-- Modale Création Manuelle de Match -->
+    <div id="create-match-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4" onclick="closeCreateMatchModal()">
+        <div class="bg-white p-6 rounded-2xl shadow-2xl max-w-md w-full relative" onclick="event.stopPropagation()">
+            <button onclick="closeCreateMatchModal()" class="absolute top-3 right-3 text-gray-400 hover:text-gray-600">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+            <h3 class="font-bold text-gray-900 text-lg mb-1 flex items-center gap-2">
+                <i class="fa-solid fa-plus-circle text-emerald-600"></i> Créer un match manuellement
+            </h3>
+            <p class="text-xs text-gray-500 mb-4">Choisissez une équipe dans la liste ou saisissez un nom libre.</p>
+
+            <datalist id="teams-datalist"></datalist>
+
+            <form onsubmit="submitManualMatch(event)" class="space-y-4">
+                <div>
+                    <label for="manual-team-a" class="block text-xs font-bold text-gray-600 uppercase mb-1">Équipe A</label>
+                    <div class="flex gap-2">
+                        <select id="manual-team-a-select" onchange="syncManualInput('manual-team-a-select', 'manual-team-a')" class="w-1/2 px-3 py-2 border border-gray-200 rounded-xl text-xs bg-gray-50">
+                            <option value="">-- Liste --</option>
+                        </select>
+                        <input type="text" id="manual-team-a" list="teams-datalist" required placeholder="Nom équipe A" class="w-1/2 px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="manual-team-b" class="block text-xs font-bold text-gray-600 uppercase mb-1">Équipe B</label>
+                    <div class="flex gap-2">
+                        <select id="manual-team-b-select" onchange="syncManualInput('manual-team-b-select', 'manual-team-b')" class="w-1/2 px-3 py-2 border border-gray-200 rounded-xl text-xs bg-gray-50">
+                            <option value="">-- Liste --</option>
+                        </select>
+                        <input type="text" id="manual-team-b" list="teams-datalist" required placeholder="Nom équipe B" class="w-1/2 px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="manual-referee" class="block text-xs font-bold text-gray-600 uppercase mb-1">Arbitre (optionnel)</label>
+                    <div class="flex gap-2">
+                        <select id="manual-referee-select" onchange="syncManualInput('manual-referee-select', 'manual-referee')" class="w-1/2 px-3 py-2 border border-gray-200 rounded-xl text-xs bg-gray-50">
+                            <option value="">-- Auto --</option>
+                        </select>
+                        <input type="text" id="manual-referee" list="teams-datalist" placeholder="Nom arbitre (libre)" class="w-1/2 px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="manual-court" class="block text-xs font-bold text-gray-600 uppercase mb-1">Terrain</label>
+                    <select id="manual-court" class="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 font-semibold"></select>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeCreateMatchModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-gray-100 hover:bg-gray-200 text-gray-700">Annuler</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow">Ajouter le match</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Modale Mot de Passe Admin -->
     <div id="admin-auth-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4" onclick="closeAdminModal()">
         <div class="bg-white p-6 rounded-2xl shadow-xl flex flex-col items-center max-w-xs w-full text-center relative" onclick="event.stopPropagation()">
@@ -629,6 +709,9 @@
         let currentRound = 1;
         let tournamentActive = false;
         let tournamentFinished = false;
+        let isFinalRound = false;
+        let targetRounds = null;
+        let isEditingTournament = false;
         let matches = [];
         let courtsCount = 1;
         let carouselDelay = 15;
@@ -655,9 +738,20 @@
             return Math.min(60, Math.max(2, parsed));
         }
 
+        function sanitizeTargetRounds(value) {
+            if (value === null || value === undefined || value === '') return null;
+            const parsed = parseInt(value, 10);
+            if (isNaN(parsed) || parsed < 1) return null;
+            return Math.min(50, parsed);
+        }
+
         function saveState() {
             carouselDelay = sanitizeCarouselDelay(carouselDelay);
-            const state = { teams, currentRound, tournamentActive, tournamentFinished, matches, courtsCount, carouselDelay, timerState };
+            const state = {
+                teams, currentRound, tournamentActive, tournamentFinished,
+                isFinalRound, targetRounds,
+                matches, courtsCount, carouselDelay, timerState
+            };
             localStorage.setItem('volley_tournament_state', JSON.stringify(state));
             if (isFirebaseActive) {
                 set(dbSharedRef, state);
@@ -675,6 +769,8 @@
             currentRound = state.currentRound || 1;
             tournamentActive = state.tournamentActive || false;
             tournamentFinished = Boolean(state.tournamentFinished);
+            isFinalRound = Boolean(state.isFinalRound);
+            targetRounds = sanitizeTargetRounds(state.targetRounds);
             courtsCount = state.courtsCount || 1;
             carouselDelay = state.carouselDelay !== undefined && state.carouselDelay !== null
                 ? sanitizeCarouselDelay(state.carouselDelay)
@@ -693,7 +789,10 @@
             const inputElement = document.getElementById('courts-count-input');
             if (inputElement && document.activeElement !== inputElement) {
                 inputElement.value = courtsCount;
-                inputElement.disabled = tournamentActive;
+            }
+            const targetRoundsInput = document.getElementById('target-rounds-input');
+            if (targetRoundsInput && document.activeElement !== targetRoundsInput) {
+                targetRoundsInput.value = targetRounds || '';
             }
             const carouselInput = document.getElementById('carousel-delay-input');
             if (carouselInput && document.activeElement !== carouselInput) {
@@ -825,6 +924,33 @@
             }
         }
 
+        function toggleEditTournamentConfig() {
+            isEditingTournament = !isEditingTournament;
+            updateUI();
+        }
+
+        function saveTournamentEdits() {
+            const courtsInput = document.getElementById('courts-count-input');
+            const roundsInput = document.getElementById('target-rounds-input');
+            if (courtsInput) {
+                const c = parseInt(courtsInput.value, 10);
+                if (!isNaN(c) && c >= 1) courtsCount = c;
+            }
+            if (roundsInput) {
+                targetRounds = sanitizeTargetRounds(roundsInput.value);
+            }
+            isEditingTournament = false;
+
+            if (tournamentActive && !tournamentFinished) {
+                // Recalcule uniquement les matchs non joués de la ronde courante pour respecter les nouveaux terrains / équipes
+                const playedOrManual = matches.filter(m => Number(m.round) !== Number(currentRound) || m.played || m.manual);
+                matches = playedOrManual;
+                generateRound(true);
+            } else {
+                saveState();
+            }
+        }
+
         function syncTvMode() {
             const liveSection = document.getElementById('tv-live-section');
             const finaleSection = document.getElementById('tv-finale-section');
@@ -875,6 +1001,111 @@
                 saveState();
                 updateUI();
             }
+        }
+
+        function toggleFinalRoundMode() {
+            if (!tournamentActive || tournamentFinished) return;
+            if (!isFinalRound) {
+                if (!confirm("Activer le mode « Dernière ronde » ? Les matchs de cette ronde seront équilibrés pour harmoniser le nombre de matchs par équipe (quitte à laisser certains terrains libres).")) {
+                    return;
+                }
+                isFinalRound = true;
+                // Remplace les matchs non joués de la ronde courante par une ronde finale équilibrée
+                matches = matches.filter(m => Number(m.round) !== Number(currentRound) || m.played || m.manual);
+                generateRound(false, true);
+            } else {
+                isFinalRound = false;
+                saveState();
+                updateUI();
+            }
+        }
+
+        function openCreateMatchModal() {
+            if (!tournamentActive || tournamentFinished) {
+                alert("Lancez le tournoi (et vérifiez qu'il n'est pas terminé) avant d'ajouter un match.");
+                return;
+            }
+            const datalist = document.getElementById('teams-datalist');
+            const selA = document.getElementById('manual-team-a-select');
+            const selB = document.getElementById('manual-team-b-select');
+            const selRef = document.getElementById('manual-referee-select');
+            const courtSel = document.getElementById('manual-court');
+
+            const optionsHtml = teams.map(t => `<option value="${t.replace(/"/g, '&quot;')}">${t}</option>`).join('');
+            if (datalist) datalist.innerHTML = optionsHtml;
+            if (selA) selA.innerHTML = `<option value="">-- Liste --</option>` + optionsHtml;
+            if (selB) selB.innerHTML = `<option value="">-- Liste --</option>` + optionsHtml;
+            if (selRef) selRef.innerHTML = `<option value="">-- Auto --</option>` + optionsHtml;
+
+            if (courtSel) {
+                let courtOptions = '';
+                for (let c = 1; c <= Math.max(1, courtsCount); c++) {
+                    courtOptions += `<option value="${c}">Terrain ${c}</option>`;
+                }
+                courtOptions += `<option value="0">Hors terrain (0)</option>`;
+                courtSel.innerHTML = courtOptions;
+            }
+
+            document.getElementById('manual-team-a').value = '';
+            document.getElementById('manual-team-b').value = '';
+            document.getElementById('manual-referee').value = '';
+
+            const modal = document.getElementById('create-match-modal');
+            modal?.classList.remove('hidden');
+            modal?.classList.add('flex');
+        }
+
+        function closeCreateMatchModal() {
+            const modal = document.getElementById('create-match-modal');
+            modal?.classList.add('hidden');
+            modal?.classList.remove('flex');
+        }
+
+        function syncManualInput(selectId, inputId) {
+            const sel = document.getElementById(selectId);
+            const inp = document.getElementById(inputId);
+            if (sel && inp && sel.value) {
+                inp.value = sel.value;
+            }
+        }
+
+        function submitManualMatch(event) {
+            event.preventDefault();
+            const teamA = document.getElementById('manual-team-a').value.trim();
+            const teamB = document.getElementById('manual-team-b').value.trim();
+            const referee = document.getElementById('manual-referee').value.trim();
+            const court = parseInt(document.getElementById('manual-court').value, 10) || 0;
+
+            if (!teamA || !teamB) {
+                alert("Veuillez renseigner les deux équipes.");
+                return;
+            }
+            if (teamA.toLowerCase() === teamB.toLowerCase()) {
+                alert("Une équipe ne peut pas jouer contre elle-même.");
+                return;
+            }
+
+            if (!teams.includes(teamA)) teams.push(teamA);
+            if (!teams.includes(teamB)) teams.push(teamB);
+
+            matches.push({
+                id: `R${currentRound}_MAN_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
+                round: currentRound,
+                court,
+                teamA,
+                teamB,
+                referee: referee || null,
+                scoreA: null,
+                scoreB: null,
+                played: false,
+                isBye: false,
+                manual: true
+            });
+
+            closeCreateMatchModal();
+            saveState();
+            refreshActiveView();
+            showScoreSaveToast();
         }
 
         function renderFinalePage() {
@@ -1217,6 +1448,9 @@
                 currentRound = 1; 
                 tournamentActive = false; 
                 tournamentFinished = false;
+                isFinalRound = false;
+                targetRounds = null;
+                isEditingTournament = false;
                 matches = []; 
                 courtsCount = 1;
                 carouselDelay = 15;
@@ -1237,7 +1471,7 @@
         }
 
         function removeTeamByIndex(index) {
-            if (tournamentActive) return;
+            if (tournamentActive && !isEditingTournament) return;
             teams.splice(index, 1);
             saveState();
         }
@@ -1274,7 +1508,12 @@
             const parsed = parseInt(value, 10);
             if (isNaN(parsed) || parsed < 1) return;
             courtsCount = parsed;
-            saveState();
+            if (!tournamentActive) saveState();
+        }
+
+        function changeTargetRounds(value) {
+            targetRounds = sanitizeTargetRounds(value);
+            if (!tournamentActive) saveState();
         }
 
         function changeCarouselDelay(value) {
@@ -1292,6 +1531,8 @@
             if (teams.length < 2 || tournamentFinished) return;
             tournamentActive = true;
             tournamentFinished = false;
+            isFinalRound = false;
+            isEditingTournament = false;
             currentRound = 1;
             matches = [];
             generateRound();
@@ -1300,6 +1541,10 @@
         function nextRound() {
             if (tournamentFinished) {
                 alert("Le tournoi est terminé. Cliquez sur « Annuler fin » en bas de la page pour ajouter une ronde.");
+                return;
+            }
+            if (isFinalRound) {
+                alert("La « Dernière ronde » est activée. Validez les scores puis cliquez sur « Fin de tournoi » (ou désactivez « Dernière ronde »).");
                 return;
             }
             verifierEtPasserALaRondeSuivante();
@@ -1343,89 +1588,127 @@
             });
         
             currentRound = parseInt(currentRound, 10) + 1;
+            const forceFinal = Boolean(targetRounds && currentRound >= targetRounds);
+            if (forceFinal) isFinalRound = true;
             saveState();
-            generateRound();
+            generateRound(false, forceFinal);
         }
 
-        function generateRound() {
-            const stats = teams.map(teamName => {
-                let wins = 0, pointsDiff = 0, pointsFor = 0, roundsWaiting = 0;
-                matches.filter(m => m.played && !m.isBye).forEach(m => {
-                    if (m.teamA === teamName) {
-                        pointsFor += m.scoreA;
-                        pointsDiff += (m.scoreA - m.scoreB);
-                        if (m.scoreA > m.scoreB) wins++;
-                    } else if (m.teamB === teamName) {
-                        pointsFor += m.scoreB;
-                        pointsDiff += (m.scoreB - m.scoreA);
-                        if (m.scoreB > m.scoreA) wins++;
-                    }
-                });
-                const lastRound = currentRound - 1;
-                if (lastRound > 0) {
-                    const hadNoCourtLastRound = matches.some(m => 
-                        parseInt(m.round, 10) === lastRound && 
-                        (m.teamA === teamName || m.teamB === teamName) && 
-                        (!m.court || m.court === 0)
-                    );
-                    if (hadNoCourtLastRound) roundsWaiting = 1;
-                }
-                return { name: teamName, wins, pointsDiff, pointsFor, roundsWaiting };
-            });
-        
-            stats.sort((a, b) => b.roundsWaiting - a.roundsWaiting || b.wins - a.wins || b.pointsDiff - a.pointsDiff || b.pointsFor - a.pointsFor);
-        
+        function generateRound(preserveExistingRoundMatches = false, forceBalancedFinal = false) {
+            // Compte les matchs joués ou déjà planifiés par équipe
+            const matchCounts = {};
+            const byeCounts = {};
             const pastOpponents = {};
-            teams.forEach(t => pastOpponents[t] = new Set());
-            matches.filter(m => m.played && !m.isBye).forEach(m => {
-                pastOpponents[m.teamA].add(m.teamB);
-                pastOpponents[m.teamB].add(m.teamA);
+            teams.forEach(t => {
+                matchCounts[t] = 0;
+                byeCounts[t] = 0;
+                pastOpponents[t] = new Set();
             });
-        
-            let availableTeams = [...stats.map(s => s.name)];
-            const newPairings = [];
-        
-            if (availableTeams.length % 2 !== 0) {
-                let byeCandidateIndex = availableTeams.length - 1;
-                while (byeCandidateIndex >= 0) {
-                    const candidate = availableTeams[byeCandidateIndex];
-                    const hadBye = matches.some(m => m.isBye && m.teamA === candidate);
-                    if (!hadBye) break;
-                    byeCandidateIndex--;
+
+            matches.forEach(m => {
+                if (m.isBye) {
+                    if (byeCounts[m.teamA] !== undefined) byeCounts[m.teamA]++;
+                    return;
                 }
-                if (byeCandidateIndex < 0) byeCandidateIndex = availableTeams.length - 1;
-                const byeTeam = availableTeams.splice(byeCandidateIndex, 1)[0];
+                if (matchCounts[m.teamA] !== undefined) matchCounts[m.teamA]++;
+                if (matchCounts[m.teamB] !== undefined) matchCounts[m.teamB]++;
+                if (m.played && pastOpponents[m.teamA] && pastOpponents[m.teamB]) {
+                    pastOpponents[m.teamA].add(m.teamB);
+                    pastOpponents[m.teamB].add(m.teamA);
+                }
+            });
+
+            const alreadyScheduledInRound = new Set();
+            const occupiedCourtsInRound = new Set();
+            if (preserveExistingRoundMatches) {
+                matches.filter(m => Number(m.round) === Number(currentRound)).forEach(m => {
+                    if (m.teamA) alreadyScheduledInRound.add(m.teamA);
+                    if (m.teamB && m.teamB !== 'EXEMPT') alreadyScheduledInRound.add(m.teamB);
+                    if (m.court > 0) occupiedCourtsInRound.add(m.court);
+                });
+            }
+
+            const stats = teams
+                .filter(t => !alreadyScheduledInRound.has(t))
+                .map(teamName => {
+                    let wins = 0, pointsDiff = 0, pointsFor = 0;
+                    matches.filter(m => m.played && !m.isBye).forEach(m => {
+                        if (m.teamA === teamName) {
+                            pointsFor += m.scoreA;
+                            pointsDiff += (m.scoreA - m.scoreB);
+                            if (m.scoreA > m.scoreB) wins++;
+                        } else if (m.teamB === teamName) {
+                            pointsFor += m.scoreB;
+                            pointsDiff += (m.scoreB - m.scoreA);
+                            if (m.scoreB > m.scoreA) wins++;
+                        }
+                    });
+                    return {
+                        name: teamName,
+                        playedCount: matchCounts[teamName] || 0,
+                        byeCount: byeCounts[teamName] || 0,
+                        wins,
+                        pointsDiff,
+                        pointsFor
+                    };
+                });
+
+            const maxPlayed = stats.reduce((max, s) => Math.max(max, s.playedCount), 0);
+
+            // Priorité : en mode final/équilibrage, les équipes en retard sur le nombre de matchs passent en premier
+            stats.sort((a, b) =>
+                (maxPlayed - b.playedCount) - (maxPlayed - a.playedCount) ||
+                a.playedCount - b.playedCount ||
+                a.byeCount - b.byeCount ||
+                b.wins - a.wins ||
+                b.pointsDiff - a.pointsDiff ||
+                b.pointsFor - a.pointsFor
+            );
+
+            let pool = stats.map(s => s.name);
+            const finalMode = forceBalancedFinal || isFinalRound;
+
+            // En mode dernière ronde équilibrée, on ne fait jouer que les équipes qui ont besoin d'égaliser (si au moins 2)
+            if (finalMode && stats.length > 0) {
+                const deficitTeams = stats.filter(s => s.playedCount < maxPlayed).map(s => s.name);
+                if (deficitTeams.length >= 2) {
+                    pool = deficitTeams;
+                }
+            }
+
+            const newPairings = [];
+            if (pool.length % 2 !== 0) {
+                // Équipe exemptée : celle qui a le plus de matchs ou le moins de byes
+                const byeTeam = pool.pop();
                 newPairings.push({
                     id: `R${currentRound}_BYE_${Date.now()}`,
                     round: currentRound, court: 0, teamA: byeTeam, teamB: "EXEMPT",
                     scoreA: 0, scoreB: 0, played: true, isBye: true
                 });
             }
-        
-            while (availableTeams.length >= 2) {
-                const teamA = availableTeams.shift();
-                let opponentIndex = -1;
-                for (let i = 0; i < availableTeams.length; i++) {
-                    if (!pastOpponents[teamA].has(availableTeams[i])) {
-                        opponentIndex = i;
-                        break;
-                    }
-                }
-                if (opponentIndex === -1) opponentIndex = 0;
-                const teamB = availableTeams.splice(opponentIndex, 1)[0];
+
+            while (pool.length >= 2) {
+                const teamA = pool.shift();
+                let oppIdx = pool.findIndex(opp => !pastOpponents[teamA]?.has(opp));
+                if (oppIdx === -1) oppIdx = 0;
+                const teamB = pool.splice(oppIdx, 1)[0];
                 newPairings.push({ teamA, teamB });
             }
-        
-            let currentCourt = 1;
+
+            let nextCourt = 1;
             newPairings.forEach(pair => {
                 if (!pair.isBye) {
-                    const assignedCourt = currentCourt <= courtsCount ? currentCourt : 0;
+                    while (occupiedCourtsInRound.has(nextCourt)) nextCourt++;
+                    const assignedCourt = nextCourt <= courtsCount ? nextCourt : 0;
                     matches.push({
                         id: `R${currentRound}_C${assignedCourt}_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
                         round: currentRound, court: assignedCourt, teamA: pair.teamA, teamB: pair.teamB,
                         scoreA: null, scoreB: null, played: false, isBye: false
                     });
-                    if (assignedCourt > 0) currentCourt++;
+                    if (assignedCourt > 0) {
+                        occupiedCourtsInRound.add(assignedCourt);
+                        nextCourt++;
+                    }
                 } else {
                     matches.push(pair);
                 }
@@ -1488,13 +1771,46 @@
 
         function updateUI() {
             document.getElementById('team-count-badge').innerText = `${teams.length} Équipe(s)`; 
+
+            const editBtn = document.getElementById('edit-tournament-btn');
+            const editLabel = document.getElementById('edit-tournament-label');
+            const editBanner = document.getElementById('edit-config-banner');
+            const saveEditBtn = document.getElementById('save-edit-btn');
+            if (editBtn) editBtn.classList.toggle('hidden', !tournamentActive || tournamentFinished);
+            if (editLabel) editLabel.innerText = isEditingTournament ? 'Annuler' : 'Modifier';
+            if (editBanner) editBanner.classList.toggle('hidden', !isEditingTournament);
+            if (saveEditBtn) saveEditBtn.classList.toggle('hidden', !isEditingTournament);
+
+            const courtsInput = document.getElementById('courts-count-input');
+            if (courtsInput) courtsInput.disabled = tournamentActive && !isEditingTournament;
+
             const nextRoundBtn = document.getElementById('next-round-btn');
             if (nextRoundBtn) {
-                const canNextRound = tournamentActive && !tournamentFinished;
+                const canNextRound = tournamentActive && !tournamentFinished && !isFinalRound;
                 nextRoundBtn.disabled = !canNextRound;
                 nextRoundBtn.className = canNextRound 
                     ? "bg-grass-600 text-white font-semibold text-xs px-3 py-1.5 rounded-lg hover:bg-grass-700 transition-all cursor-pointer"
                     : "bg-gray-100 text-gray-400 font-semibold text-xs px-3 py-1.5 rounded-lg transition-all cursor-not-allowed";
+            }
+
+            const finalRoundBtn = document.getElementById('final-round-btn');
+            const finalRoundLabel = document.getElementById('final-round-label');
+            const finalRoundBanner = document.getElementById('final-round-banner');
+            if (finalRoundBtn) {
+                finalRoundBtn.disabled = !tournamentActive || tournamentFinished;
+                finalRoundBtn.classList.toggle('opacity-50', !tournamentActive || tournamentFinished);
+            }
+            if (finalRoundLabel) {
+                finalRoundLabel.innerText = isFinalRound ? 'Annuler dernière ronde' : 'Dernière ronde';
+            }
+            if (finalRoundBanner) {
+                finalRoundBanner.classList.toggle('hidden', !isFinalRound || tournamentFinished);
+            }
+
+            const createMatchBtn = document.getElementById('create-match-btn');
+            if (createMatchBtn) {
+                createMatchBtn.disabled = !tournamentActive || tournamentFinished;
+                createMatchBtn.classList.toggle('opacity-50', !tournamentActive || tournamentFinished);
             }
 
             const finishBtn = document.getElementById('finish-tournament-btn');
@@ -1514,13 +1830,14 @@
                 cancelFinishContainer.classList.toggle('hidden', !tournamentFinished);
             }
 
+            const canRemoveTeams = !tournamentActive || isEditingTournament;
             const container = document.getElementById('teams-container');
             container.innerHTML = teams.length === 0
                 ? `<p class="text-xs text-gray-400 w-full text-center py-4">Aucune équipe enregistrée pour le moment.</p>`
                 : teams.map((t, index) => `
                     <span class="bg-white border border-gray-200 text-gray-700 text-xs font-medium px-2.5 py-1 rounded-lg flex items-center gap-1.5 shadow-sm">
                         ${t}
-                        ${!tournamentActive ? `<i onclick="removeTeamByIndex(${index})" class="fa-solid fa-xmark text-red-400 hover:text-red-600 cursor-pointer text-[11px]"></i>` : ''}
+                        ${canRemoveTeams ? `<i onclick="removeTeamByIndex(${index})" class="fa-solid fa-xmark text-red-400 hover:text-red-600 cursor-pointer text-[11px]"></i>` : ''}
                     </span>
                 `).join('');
 
@@ -1537,7 +1854,7 @@
                 launchBtn.className = "bg-emerald-100 text-emerald-700 font-bold text-sm px-6 py-2.5 rounded-xl cursor-not-allowed w-full sm:w-auto";
                 launchBtn.innerHTML = `<i class="fa-solid fa-lock mr-2"></i> Tournoi en cours`;
                 const roundLabel = document.getElementById('current-round-label');
-                if (roundLabel) roundLabel.innerText = `Ronde ${currentRound}`;
+                if (roundLabel) roundLabel.innerText = `Ronde ${currentRound}${isFinalRound ? ' (Dernière)' : ''}`;
                 renderCourts();
             } else {
                 launchBtn.disabled = teams.length < 2;
@@ -1579,11 +1896,11 @@
                         </div>`;
                 if (match) {
                     activeMatchesToDrawQR.push(match);
-                    const refereeName = availableReferees.length === 0 ? `Auto (${match.teamA})` : availableReferees[(i - 1) % availableReferees.length];
+                    const refereeName = match.referee || (availableReferees.length === 0 ? `Auto (${match.teamA})` : availableReferees[(i - 1) % availableReferees.length]);
                     const valA = (typeof match.scoreA === 'number') ? match.scoreA : '';
                     const valB = (typeof match.scoreB === 'number') ? match.scoreB : '';
                     courtHtml += `
-                        <div class="text-[11px] text-gray-500 italic mb-2"><i class="fa-solid fa-whistle text-grass-600 mr-1"></i> Arb : <strong>${refereeName}</strong></div>
+                        <div class="text-[11px] text-gray-500 italic mb-2"><i class="fa-solid fa-whistle text-grass-600 mr-1"></i> Arb : <strong>${refereeName}</strong>${match.manual ? ' <span class="not-italic bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded text-[10px]">Manuel</span>' : ''}</div>
                         <div class="py-1 text-sm font-semibold text-gray-800 flex justify-between items-center">
                             <span class="text-right flex-1">${match.teamA}</span><span class="text-xs text-gray-300 font-normal px-1">VS</span><span class="text-left flex-1">${match.teamB}</span>
                         </div>
@@ -1603,7 +1920,7 @@
                             </a>
                         </div>`;
                 } else {
-                    courtHtml += `<div class="py-6 text-center text-xs text-gray-400 italic">Aucun match actif</div>`;
+                    courtHtml += `<div class="py-6 text-center text-xs text-gray-400 italic">Terrain libre (équilibrage)</div>`;
                 }
                 courtHtml += `</div>`;
                 courtsGrid.insertAdjacentHTML('beforeend', courtHtml);
@@ -1679,7 +1996,7 @@
                 if (m) {
                     const displayScoreA = (m.scoreA !== null && m.scoreA !== undefined && m.scoreA !== "") ? m.scoreA : '-';
                     const displayScoreB = (m.scoreB !== null && m.scoreB !== undefined && m.scoreB !== "") ? m.scoreB : '-';
-                    const refereeName = availableReferees.length === 0 ? `Auto-arbitrage` : availableReferees[(c - 1) % availableReferees.length];
+                    const refereeName = m.referee || (availableReferees.length === 0 ? `Auto-arbitrage` : availableReferees[(c - 1) % availableReferees.length]);
                     html += `
                         <div class="border border-gray-100 rounded-xl p-4 bg-gray-50 flex flex-col justify-between shadow-inner">
                             <div class="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2 flex justify-between items-center">
@@ -1795,7 +2112,7 @@
                 const availableReferees = (teams || []).filter(t => !activeTeamsInRound.has(t));
                 currentRoundMatches.forEach(m => {
                     if (!m.isBye && m.court > 0 && m.court <= courtsCount) {
-                        const refereeName = availableReferees.length === 0 ? `Auto (${m.teamA})` : availableReferees[(m.court - 1) % availableReferees.length];
+                        const refereeName = m.referee || (availableReferees.length === 0 ? `Auto (${m.teamA})` : availableReferees[(m.court - 1) % availableReferees.length]);
                         tvSlides.push({ type: 'match', data: m, referee: refereeName });
                     }
                 });
@@ -1936,6 +2253,11 @@
                     const carouselInput = document.getElementById('carousel-delay-input');
                     if (carouselInput) carouselInput.value = carouselDelay;
                 }
+                if (parsed.targetRounds !== undefined) {
+                    targetRounds = sanitizeTargetRounds(parsed.targetRounds);
+                    const targetInput = document.getElementById('target-rounds-input');
+                    if (targetInput) targetInput.value = targetRounds || '';
+                }
                 if (parsed.timerState) {
                     timerState = parsed.timerState;
                     const input = document.getElementById('timerInput');
@@ -2035,9 +2357,17 @@
         window.importBulkTeams = importBulkTeams;
         window.importExcelFile = importExcelFile;
         window.changeCourtsCount = changeCourtsCount;
+        window.changeTargetRounds = changeTargetRounds;
         window.changeCarouselDelay = changeCarouselDelay;
+        window.toggleEditTournamentConfig = toggleEditTournamentConfig;
+        window.saveTournamentEdits = saveTournamentEdits;
         window.startTournament = startTournament;
         window.nextRound = nextRound;
+        window.toggleFinalRoundMode = toggleFinalRoundMode;
+        window.openCreateMatchModal = openCreateMatchModal;
+        window.closeCreateMatchModal = closeCreateMatchModal;
+        window.syncManualInput = syncManualInput;
+        window.submitManualMatch = submitManualMatch;
         window.finishTournament = finishTournament;
         window.cancelFinishTournament = cancelFinishTournament;
         window.updateMatchScore = updateMatchScore;
